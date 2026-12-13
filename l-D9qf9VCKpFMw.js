@@ -1,0 +1,2 @@
+/*! Dragonfall V26 | © 2026 龙城 · 逆月 | Three.js MIT · vendor/THREE-LICENSE.txt */
+const a={x:-8.98,z:-63.19,radius:17},t={x:10.96,z:-60.81,radius:17},s={x:9.19,z:-115.07,radius:26,front:1.224};function n(a,t,s){let n=0,r=0,o=0;for(const a of t)a.hp>0&&(n+=a.x,r+=a.z,o++);if(!o)return{level:0,pan:0};const e=a.x-n/o,x=a.z+(a.front||0)-r/o,f=Math.hypot(e,x),h=Math.max(0,1-f/a.radius);return{level:h*h*(3-2*h),pan:.84*(e*Math.cos(s)+x*Math.sin(s))/Math.max(f,3)}}export{s as c,a as f,n as l,t as q};

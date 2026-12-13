@@ -1,0 +1,2 @@
+/*! Dragonfall V26 | © 2026 龙城 · 逆月 | Three.js MIT · vendor/THREE-LICENSE.txt */
+import{prepareModels as s}from"./l-CHLjeTe1Jyhg.js";import"./l-BSY_oK_MjcXD.js";import"./l-B6C_lui8DnNv.js";try{await s({},()=>!1,(s,e)=>{postMessage({name:s,sprite:e},[e.canvas])}),postMessage({done:!0})}catch{postMessage({failed:!0})}
