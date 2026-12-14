@@ -1,10 +1,18 @@
 # 龙城 · 逆月 DRAGONFALL
 
-> V26 公开试玩 · 浏览器 WebGL 动作 RPG
+> V37 公开试玩 · 浏览器 WebGL 动作 RPG
 
 ![龙城 · 逆月](stills/dawn-cover.webp)
 
 月蚀之夜，四位同行者踏入龙城。穿过月轮，点亮遗灯，敲响城中沉睡的钟。
+
+## V37 · 悬火绸廊
+
+从 [月门余照](https://cnsleepybear.github.io/dragonfall-trial/?vista=afterlight) 选择「悬火绸廊」，点燃誓灯，迎战照夜侯。挑战单独记录成绩，保留主线进度。
+
+- [烬羽特写](https://cnsleepybear.github.io/dragonfall-trial/court.html?portrait=1)　按 `P` 切换五个近景，空格定格，`F7` 对照皮肤、眼睛和发束的光照。
+- [实战回放](https://cnsleepybear.github.io/dragonfall-trial/court.html?play=1)　拖动时间条或按 `.` 逐帧查看重击、弹反和衣摆运动。回放不写入个人纪录。
+- [绸廊巡览](https://cnsleepybear.github.io/dragonfall-trial/court.html)　按数字键 `1–9` 选择机位，`F8` 切换烘焙，`F9` 切换动态光影，`F10` 切换光影增强。按 `H` 隐藏界面，`C` 存图。
 
 ## 在线体验
 
@@ -65,7 +73,13 @@ python -m http.server 8080
 index.html          游戏入口
 reel.html           黎明之钟放映厅
 cast.html           同行者图鉴
+court.html          绸廊巡览、角色特写与战斗回放
 credits.html        版权与致谢
+actors/             角色材质、头部烘焙数据、动作与布料
+silk/               悬火绸廊与烘焙光照
+tide/               归潮台
+harbor/             沉钟船坞
+dusk/               场景材质与空间音效
 art/                标题、纹章、场景与字体资源
 stills/             截图、角色近景及动作录像
 vault/              游戏二进制资源
@@ -81,3 +95,4 @@ l-*.js / l-*.css    已构建的脚本与样式
 
 - [Three.js · MIT License](vendor/THREE-LICENSE.txt)
 - [Noto · SIL Open Font License](vendor/NOTO-OFL.txt)
+- Poly Haven · CC0 1.0　[Rock 01](https://polyhaven.com/a/rock_01) 和 [Mossy Rock](https://polyhaven.com/a/mossy_rock)

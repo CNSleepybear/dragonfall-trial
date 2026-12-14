@@ -1,0 +1,34 @@
+/* Short landscape and phone screens keep the confirmation button reachable. */
+body[data-mode=options] .veil {padding:2.2vh 0;display:flex;align-items:center;justify-content:center;min-height:100%;height:100%}
+body[data-mode=options] .panel.settingsbox {margin:0;width:min(720px,94vw);max-height:95dvh;display:flex;flex-flow:column;gap:clamp(8px,1.6vh,17px);padding:clamp(16px,3vh,38px) clamp(17px,3vw,40px)}
+.settingsbox header {margin:0;flex:none}
+.settingsbox header h2 {margin:.1em auto;font-size:clamp(23px,3.3vh,34px)}
+.settingsbox .settings {display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(16px,2.6vw,34px);overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#9a7955 transparent}
+.settingsbox .settings>:is(h3,.quality,p,label:last-child) {grid-column:1/-1}
+.settingsbox .settings label {font-size:clamp(14px,1.12vw,17px);gap:8px;min-height:39px;padding:.57em .16em;cursor:pointer;margin:0}
+.settingsbox .settings label:last-child {grid-column:1/-1;border:0}
+.settingsbox .settings label input {flex-shrink:0}
+.settingsbox .settings label input[type=range] {min-width:44px;max-width:60%}
+.settingsbox .settings label input[type=checkbox] {width:17px;height:17px;margin-right:.2em}
+.settingsbox .settings label:focus-within {color:var(--gold)}
+.settingsbox .settings p {line-height:1.45;margin:.6em 0;color:#c6b998}
+.settingsbox .settings h3 {margin-bottom:.5em}
+.settingsbox>.btn {margin:0 auto;flex:none}
+@media(max-height:700px) {
+ .settingsbox header small,.settingsbox header svg:not(button svg),.settingsbox .settings h3 {display:none}
+ .settingsbox .settings .opt {padding:.4em .52em}
+ .settingsbox .settings label {min-height:34px;padding:.38em .1em}
+ .settingsbox header h2 {line-height:1.25}
+ .settingsbox>.btn {padding:.42em 2.45em}
+}
+@media(max-width:630px) {
+ .settingsbox .settings {display:block}
+ .settingsbox .settings .opt {font-size:14px;padding:.5em 0}
+ .settingsbox .settings label {padding:.52em .07em;min-height:38px}
+}
+@media(max-width:820px) and (max-height:510px) {
+ body[data-mode=options] .panel.settingsbox {width:94vw;padding:10px 22px}
+ .settingsbox header h2 {font-size:21px}
+ .settingsbox .settings label {font-size:14px}
+ body[data-mode=options] #tools {display:none}
+}

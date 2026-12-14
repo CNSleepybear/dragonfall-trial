@@ -1,0 +1,25 @@
+.panel.tidePanel{width:min(90vw,680px);max-height:94dvh;overflow-y:auto;text-align:center;color:#f6e8d2;padding:clamp(14px,3vh,36px) clamp(18px,3.3vw,56px)}
+.tidePanel header .rule{margin-bottom:1.5vh}.tidePanel .tidalText{font-size:clamp(14px,1.56vw,17px);line-height:1.85;letter-spacing:.03em;text-wrap:pretty}
+.tidePanel .gates,.tidePanel .members{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin:2.35vh 0}
+.gates>div{display:grid;justify-items:center;padding:12px 2px;gap:8px;background:linear-gradient(transparent,#bc993414);border-bottom:1px solid #ddbc7642}
+.gates b{display:grid;place-items:center;color:var(--ink);font-size:22px;border:1px solid currentColor;width:42px;height:42px;border-radius:50%;box-shadow:0 0 15px -11px var(--ink) inset,0 0 30px -12px var(--ink)}
+.gates span{font-size:clamp(12px,1.4vw,15px)}
+.tidePanel p.tideHint{font-size:14px;color:#d0b685;letter-spacing:.07em;margin:1.45vh 0}
+.tidePanel .members{grid-template-columns:repeat(4,1fr);margin:1vh 0 2vh}
+.tidePanel .members .btn{min-width:0;width:100%;height:auto;margin:0;padding:14px 1px}
+.tidePanel .members .btn span{display:grid;gap:6px;justify-items:center}
+.members b{font-size:20px;letter-spacing:.1em}.members small{font-size:13px;letter-spacing:0;color:#fff0dc}
+.trailNav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:2vh}.tidePanel .trailNav .btn{min-width:0;width:auto;padding-inline:1.1em}
+body[data-mode=death] .tidePanel.ashore h2{color:#ffe7ab;text-shadow:0 0 25px #e6ba5e7f}
+.shoreScore strong{font:48px Georgia,serif;color:#f5cd80;padding:.32em}
+.undertide :is(#quest,#map,#area,#boss,.coin,.lantern),body.undertide[data-mode=death] #hud{display:none!important}
+#seaLog{position:absolute;top:3.8vh;right:2.3vw;width:clamp(195px,22vw,316px);padding:13px 16px;color:#fff7de;text-shadow:0 1px 4px #000;background:linear-gradient(105deg,#0713209c,#0b1019e8);border-block:1px solid #d4b07670;pointer-events:none;font:clamp(13px,1.2vw,17px) LongCheng,'Noto Serif CJK SC',serif}
+#seaLog div,#seaLog section{display:flex;align-items:center;gap:6px}#seaLog div{justify-content:space-between}#seaLog b{letter-spacing:.08em}#seaLog em{color:#f3d499;font-style:normal}#seaLog section{margin-top:8px}#seaLog section span{display:inline-block;color:var(--ink);padding:3px 6px;border:1px solid #f2d28c45}#seaLog .done{border-color:transparent;font-size:.9em}#seaLog .live{border-color:currentColor;box-shadow:inset 0 0 10px #edc59544}#seaLog strong{font-size:.85em;font-weight:400;margin-left:auto;font-variant-numeric:tabular-nums}
+#seaLog p{margin:8px 0 0;line-height:1.4;font-size:.91em;color:#ffefcc}#seaLog .ebb{display:none;height:3px;background:#fff2;margin:9px 0 0}#seaLog.fight .ebb{display:block}#seaLog i{display:block;height:100%;background:#9ce8ef;transform-origin:left}#seaLog.danger i{background:#ff7045}#seaLog.danger :is(strong,p){color:#ffab84}
+@media(max-width:570px){.tidePanel .members{grid-template-columns:repeat(2,1fr)}.tidePanel .gates{gap:2px}.gates b{font-size:18px;width:34px;height:34px}.tidePanel .members .btn{padding:7px 1px}.trailNav{gap:4px}#seaLog{top:14vh;font-size:12px}}
+@media(max-height:540px){.tidePanel .gates{margin:6px 0}.gates>div{padding:5px 0}.tidePanel .members .btn{padding:8px 0}.tidePanel header h2{font-size:29px}.tidePanel .tidalText{font-size:14px;line-height:1.5}#seaLog{padding:8px 11px;top:2vh;font-size:13px}}
+#seaLog{left:2.3vw;right:auto;box-shadow:0 6px 18px #06111d33}
+#seaMap{position:absolute;top:50%;transform:translateY(-50%);height:clamp(70px,7.5vw,108px);left:calc(100% + 3px);filter:drop-shadow(0 2px 7px #02090e80)}
+body.undertide[data-mode=atlas] .panel.tidePanel header h2{text-align:center}
+@media(max-width:570px){#seaLog{top:2vh}#seaMap{height:63px}}
+@media(max-height:450px) and (min-width:571px){.tidePanel .gates{margin:3px 0}.gates>div{padding:2px;gap:3px}.gates b{font-size:17px;width:28px;height:28px}.tidePanel p.tideHint{margin:5px 0}.tidePanel .members{margin:3px 0}.tidePanel .members .btn{padding:4px 0}.tidePanel .members .btn span{gap:1px}.tidePanel .members b{font-size:16px}.tidePanel .members small{font-size:12px}.trailNav{margin-top:6px}.tidePanel .trailNav .btn{height:31px}.tidePanel .tidalText{font-size:13px;line-height:1.45}.panel.tidePanel{padding:10px 15px}.tidePanel .rule{display:none}.panel.tidePanel h2{margin:2px 0 4px;font-size:24px}}

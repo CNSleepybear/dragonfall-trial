@@ -1,0 +1,166 @@
+const {abs,max,min,exp,sin,cos,PI}=Math
+const sat=x=>max(0,min(1,x))
+const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
+const bell=(x,w)=>exp(-x*x/(w*w))
+const beat=(t,start,peak,end)=>smooth(start,peak,t)*smooth(end,peak,t)
+// One rest sculpt, in millimetres. Surface coordinates in dfRest stay stable under facial motion.
+export function sculpt(x,y,z,X,Y,Z){
+ const u=abs(x),h=y-1469,d=z-76+.0062*x*x
+ const m=smooth(18,44,z)*smooth(71,50,u)*smooth(1417,1446,y)*smooth(1569,1543,y)*smooth(9,3,d)*.98
+ if(m>.0001){
+   const chin=bell(h+19,17)*bell(u,34)
+   const jaw=bell(h+14,24)*bell(u-38,23)
+   const pad=bell(h-26,17)*bell(u-38,18)
+   const lip=bell(u,15),fold=bell(h+9,4)*lip
+   const cheek=bell(h-7,22)*bell(u-47,19)
+   const nostril=bell(h-21,3)*bell(u-4.4,2.8)
+   const socket=bell(h-56,11)*bell(u-32,17)
+   X+=m*x*(-.056*jaw-.025*cheek+.018*pad+.012*chin)
+   Y+=m*(1.57*jaw-1.04*chin+.48*pad+1.11*bell(u-15,6)*bell(h,8))
+   Z+=m*(2.42*chin-1.62*jaw+.97*pad-1.36*socket-.81*cheek+nostril*.71)
+   Z+=m*lip*(-1.14*bell(h-5,4)+.51*bell(h+3,2.5)-.87*fold-.92*bell(h,1.65))
+   Z-=2.18*bell(u,6.4)*bell(h-25,5.3)*smooth(68,81,z)
+   // Lift the medial end of the brow in the resting pose.
+   Y+=m*bell(h-71,9)*bell(u-22,12)*3.13
+ }
+ return [X,Y,Z]
+}
+const skinDeform=`
+  vec3 jyP=dfRest*dcActor.x;
+  float jyU=abs(jyP.x),jyH=jyP.y-1469.;
+  if(jyH>-55. && jyH<108. && jyU<74. && jyP.z>16.){
+    float jySurface=smoothstep(16.,48.,jyP.z)*(1.-smoothstep(3.8,9.,jyP.z-(76.-.0062*jyU*jyU)));
+    float jyLower=smoothstep(-54.,-28.,jyH)*(1.-smoothstep(-9.,5.,jyH))*(1.-smoothstep(14.,59.,jyU));
+    float jyFlare=exp(-pow(abs(jyH-22.)/8.,2.)-pow(abs(jyU-6.)/5.,2.));
+    float jyCorner=exp(-pow(abs(jyH)/7.,2.)-pow(abs(jyU-14.5)/7.,2.));
+    float jyBrow=exp(-pow(abs(jyH-72.)/9.5,2.)-pow(abs(jyU-22.)/16.,2.));
+    float jyEye=exp(-pow(abs(jyH-46.)/8.,2.)-pow(abs(jyU-36.)/16.,2.));
+    float jyTilt=jyBrow*(.0022*jyB.y*sign(jyP.x)-.0067*jyA.y+.0041*jyB.z);
+    transformed.x+=jySurface*sign(jyP.x)*(.0027*jyCorner*jyA.x+.00125*jyFlare*jyB.x-.0019*jyBrow*jyA.y);
+    transformed.y+=jySurface*(jyTilt+.0027*jyEye*jyA.w+jyCorner*(.0034*jyA.z+.0013*jyB.y*sign(jyP.x))-.0104*jyLower*jyA.x);
+    transformed.z+=jySurface*(-.0046*jyLower*jyA.x+.0012*jyEye*jyA.w-.0018*jyCorner*jyA.y);
+  }
+  if(jyP.y>1435.&&jyP.y<1650.){
+    float jyTip=smoothstep(1435.,1478.,jyP.y)*(1.-smoothstep(1482.,1637.,jyP.y));
+    float jyOut=max(smoothstep(8.,17.,jyP.z-(76.-.0062*jyU*jyU)),1.-smoothstep(-90.,-61.,jyP.z));
+    jyOut=max(jyOut,smoothstep(72.,96.,jyU));
+    float jyFree=jyTip*jyOut;
+    transformed.x+=.010*jyC.x*jyFree;
+    transformed.z+=.009*jyC.y*jyFree*(1.-smoothstep(-16.,41.,jyP.z));
+    transformed.y+=.004*jyC.z*jyFree;
+  }
+`
+const lips=`
+  if(x<24. && abs(y-1469.)<15. && p.z>50.){
+    float part=jyA.x;
+    float width=14.8+1.2*part+1.45*jyA.y;
+    float u=x/width,curve=max(0.,1.-u*u);
+    float peak=exp(-pow(abs(u-.31)*5.2,2.));
+    float l=y-1469.+(.65-1.24*jyA.z)*u*u-.57*jyB.y*p.x/width;
+    float factor=(1.-smoothstep(.77,1.18,u))*smoothstep(54.,67.,p.z);
+    float natural=(1.-smoothstep(11.,24.,x))*(1.-smoothstep(4.,11.,abs(y-1469.)))*smoothstep(58.,70.,p.z);
+    base=mix(base,dcSkin*vec3(.966,.925,.954),natural*.39);
+    float high=(.72+.41*peak+.66*part)*curve;
+    float low=(-.34-5.18*part)*curve;
+    float lipMask=dcAA(max(l-high-2.24*curve,low-l-3.45*curve),aa+1.1);
+    vec3 wine=mix(vec3(.60,.137,.143),vec3(.86,.293,.27),smoothstep(-.6,2.,high-l));
+    base=mix(base,wine,lipMask*factor*.65);
+    float shade=dcAA(max(l-high+.43*curve,low-l+.27*curve),aa+.16);
+    float line=dcAA(abs(l-.22*curve)-.45*curve,aa+.28);
+    float tooth=dcAA(abs(l-high+1.24)-(.24+1.16*jyA.y)*curve,aa+.2)*smoothstep(.2,.62,part)*(1.-smoothstep(.56,.88,u));
+    vec3 inside=mix(vec3(.048,.004,.011),vec3(.29,.035,.048),pow(max(0.,smoothstep(.2,6.,-l)),2.));
+    vec3 mouth=mix(inside,vec3(.93,.703,.599),tooth);
+    base=mix(base,mouth,factor*max(line*.55,shade*.90));
+    float sparkle=dcAA(abs(l-low+1.38)-.39,aa+.28)*smoothstep(.64,.96,curve)*(.8+.2*cos(1.8*p.x));
+    shine+=fade*factor*sparkle*vec3(.089,.045,.037);
+    return base;
+  }
+`
+const tint=`
+   float jyDistance=1.-smoothstep(2.,6.,length(vViewPosition));
+   float jySkin=dfFace*jyDistance;
+   float jyHigh=smoothstep(-.46,.95,dot(normalize(vNormal),normalize(vec3(-.32,.79,.72))));
+   float jyApple=exp(-dot(cheeks*1.14,cheeks*1.14));
+   float jyBridge=exp(-pow(abs(lockP.x)/5.8,2.)-pow(abs(lockP.y-1494.)/6.,2.));
+   float jyNostril=exp(-pow(abs(abs(lockP.x)-4.)/2.2,2.)-pow(abs(lockP.y-1489.)/1.66,2.));
+   float jyLipShade=exp(-pow(abs(lockP.x)/9.6,2.)-pow(abs(lockP.y-1459.)/2.94,2.));
+   vec3 jyTone=outgoingLight*mix(vec3(.915,.826,.893),vec3(1.08,1.044,1.01),jyHigh);
+   jyTone*=1.-vec3(.24,.34,.36)*jyNostril-vec3(.078,.153,.126)*jyLipShade;
+   jyTone*=1.-vec3(.008,.094,.059)*jyApple*(1.+.6*jyB.x);
+   jyTone+=jyBridge*vec3(.091,.048,.036)+jyApple*vec3(.028,.003,.005);
+   float jyFringe=smoothstep(1511.,1567.,lockP.y+.18*abs(lockP.x));
+   jyTone*=1.-vec3(.12,.20,.19)*jyFringe;
+   outgoingLight=mix(outgoingLight,jyTone,jySkin);
+   float jyArc=exp(-pow(abs(lockP.y-1580.+.003*lockP.x*lockP.x)/15.,2.));
+   float jyRim=pow(graze,3.5);
+   vec3 jyGarnet=outgoingLight*vec3(.865,.702,.751)+max(pigment,vec3(.0))*vec3(.096,.04,.036);
+   jyGarnet+=vec3(.088,.023,.014)*jyArc*(.7+.3*broad)*(.25+.75*jyHigh);
+   jyGarnet+=vec3(.168,.036,.007)*jyRim*(.16+.84*jyHigh);
+   outgoingLight=mix(outgoingLight,jyGarnet,clamp(dfLocks*jyDistance,0.,1.));
+`
+function repl(s,a,b){
+ if(!s.includes(a))throw Error('Jinyu shading anchor '+a)
+ return s.replace(a,b)
+}
+export function expression(skin){
+ const A=new Float32Array(4),B=new Float32Array(4),C=new Float32Array(4)
+ const mat=skin.material,orig=mat.onBeforeCompile
+ mat.customProgramCacheKey=()=> 'jinyu-30-performance'
+ const declaration='uniform vec4 jyA,jyB,jyC;\n'
+ mat.onBeforeCompile=function(s,r){
+    orig.call(this,s,r)
+    Object.assign(s.uniforms,{jyA:{value:A},jyB:{value:B},jyC:{value:C}})
+    let vs=s.vertexShader,fs=s.fragmentShader
+    const start=vs.indexOf('if(dcP.y>1410.'),end=vs.indexOf('#include <morphtarget_vertex>',start)
+    if(start<0||end<0)throw Error('Jinyu vertex hook')
+    vs=vs.slice(0,start)+skinDeform+vs.slice(end)
+    const first=fs.indexOf('float part=dcMood.x;'),last=fs.indexOf('vec4 ends=p.x',first)
+    if(first<0||last<0)throw Error('Jinyu fragment hook')
+    fs=fs.slice(0,first)+lips+fs.slice(last)
+    fs=repl(fs,'float scrunch=dcGaze.w;','float scrunch=clamp(.05+.2*dcGaze.w+.58*jyA.y+.19*jyA.w,0.,1.);')
+    fs=repl(fs,'float close=clamp(dcGaze.z+.038+.026*dcPulse.w,0.,1.);','float close=clamp(max(dcGaze.z-.22*jyA.y,jyB.w)+.032+.043*jyB.x,0.,1.);')
+    fs=repl(fs,'float top=line+arch.x*bow,low=line-arch.y*bow;','line+=1.47*(1.-v)*(1.-.73*jyA.y);float top=line+(arch.x-.43+.68*jyB.z)*bow,low=line-arch.y*bow;')
+    fs=repl(fs,'1.042:1.086','1.042:1.118')
+    fs=repl(fs,'(.447+.108*dcPulse.y)','(.477+.049*dcPulse.y-.068*jyA.y)')
+    fs=repl(fs,'dcIris*crescent*(.16+.68*dcMood.z)','dcIris*crescent*(.28+.63*jyA.y+.77*dcMood.z)')
+    fs=repl(fs,'vec2 uv=vec2(p.x-sign(p.x)*arch.z,y-arch.w)-dcGaze.xy;', 'vec2 uv=vec2(p.x-sign(p.x)*arch.z,y-arch.w)-dcGaze.xy-vec2(jyC.w,.24+.42*jyA.y);')
+    fs=repl(fs,'float shadow=smoothstep(.38,4.7,upper-y);','float shadow=smoothstep(.26,6.9,upper-y);')
+    fs=repl(fs,'(.38+1.49*v+.66*bow)','(.38+1.49*v+.71*bow)')
+    fs=repl(fs,'vec3 lens=mix(white','glint+=.42*dcAA(length(reflection-vec2(-.16,.34))-.075,a);vec3 lens=mix(white')
+    fs=repl(fs,'outgoingLight+=vec3(1.,.46,.22)*sting',tint+'\n outgoingLight+=vec3(1.,.46,.22)*sting')
+    s.vertexShader=declaration+vs;s.fragmentShader=declaration+fs
+ }
+ const state={A,B,C};skin.userData.performance=state
+ let vx=0,vy=0,last=0,spent=0
+ function update(dt,t,a,hit,go,speed,phase,spin){
+   if(dt<=0)return
+   const u=a.phase||0,key=a.state,atk=key==='light'||key==='heavy'||key==='skill'
+   const exertion=atk?(key==='light'?.7:1):0
+   const pose=exertion*beat(u,.01,hit*.82,hit+.17)
+   const fire=exertion*beat(u,hit-.16,hit+.03,.90)
+   const rest=exertion*beat(u,hit+.02,hit+.26,1)
+   const hurt=key==='hurt'?beat(u,-.04,.21,.96):0,dead=key==='dead'?1:0
+   const guard=key==='parry'?beat(u,0,.3,1):0
+   const wind=go*sat(speed/6),sigh=.5+.5*sin(2.24*t+.32)
+   spent=max(spent*exp(-dt*1.04),fire,wind*.88,hurt)
+   const fatigue=max(spent,.7*(1-sat((a.sta??100)/(a.maxSta||100))))
+   function damp(arr,i,target,rate){arr[i]+=(target-arr[i])*(1-exp(-rate*dt))}
+   damp(A,0,sat(.016+.049*sigh+.21*wind+.62*fire+.13*rest+.17*fatigue*sigh+.39*hurt),32)
+   damp(A,1,sat(.03+.21*wind+.81*pose+.84*fire+.61*guard+.18*hurt),32)
+   damp(A,2,.04+.07*sin(t*1.8)-.48*pose-.73*fire-.3*rest-.68*hurt-.3*wind,24)
+   damp(A,3,.68*fire+.43*hurt+.44*pose+.1*wind,24)
+   damp(B,0,fatigue,8);damp(B,1,.25*sin(t*1.3)-.48*pose+.32*rest,14)
+   damp(B,2,.16+.39*hurt+.46*rest+.16*sin(t*1.37),16)
+   damp(B,3,max(dead,.82*hurt,.54*beat(u,hit+.06,hit+.14,hit+.265)*exertion),40)
+   const look=.33*beat(t%5.31,1.44,1.53,1.95)-.44*beat(t%5.31,3.11,3.19,3.64)
+   damp(C,3,(1-dead)*(1-hurt)*(.47*min(6,max(-6,spin))+look*(1-wind)-.97*pose),22)
+   const swing=spin*.13+.32*pose-.71*fire+.05*sin(1.72*t)
+   const n=max(1,Math.ceil(min(dt,.12)*100)),h=min(dt,.12)/n
+   for(let i=0;i<n;i++){
+      vx+=h*(204*(swing-C[0])-15*vx);C[0]+=vx*h
+      vy+=h*(177*(.61*wind+.55*fire-C[1])-14*vy);C[1]+=vy*h
+   }
+   C[2]=.14*sin(t*2.53)+.56*wind*sin(phase*4*PI-.62)+.35*fire+.078*vy
+ }
+ return {update,state}
+}

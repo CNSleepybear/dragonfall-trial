@@ -1,0 +1,41 @@
+.vows{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2vh 0}
+.vows section{display:grid;gap:.49em;align-content:start;font-size:clamp(12px,1.28vw,15px);padding:1em .3em;border-block:1px solid #bd965249;background:linear-gradient(#e6b97620,#aa704409)}
+.vows b{color:#f8ce90;font-size:1.2em;font-weight:500;letter-spacing:.13em}
+.vows section+section{border-color:#c0664d7d;background:linear-gradient(#9f342637,#aa704409)}
+.vows section+section b{color:#ffa187}
+#silkStatus{position:absolute;inset:0;pointer-events:none;--wheat:#ffe0a4;color:#fff0d8;font:clamp(14px,1.17vw,19px) LongCheng,'Noto Serif CJK SC',serif;text-shadow:0 1px 4px #090707,0 0 8px #100e0c}
+#silkStatus [hidden]{display:none!important}
+#silkStatus .flame{position:absolute;top:3.3vh;left:2.8vw;width:clamp(193px,19vw,310px);padding:.64em .91em;background:linear-gradient(99deg,#110e12e8,#17171ed4);border-block:1px solid #c49f6366}
+#silkStatus header{display:flex;align-items:center;gap:.8em}#silkStatus time{margin-left:auto;font: .9em Georgia,serif}
+#silkStatus .wick{height:5px;margin:.47em 0;background:#363034}
+#silkStatus .flame b{color:var(--wheat)}#silkStatus i{display:block;height:100%;transform-origin:left}
+#silkStatus .wick i{background:linear-gradient(90deg,#c86624,#ffdf91);box-shadow:0 0 7px #e691334d}
+#silkStatus.waning .wick i{background:#ff522e}
+#silkStatus .master{position:absolute;top:2.83vh;left:50%;width:min(48vw,760px);transform:translateX(-50%);padding:.28em 1.1em .71em;text-align:center;background:linear-gradient(90deg,transparent,#130e0ec7 14%,#140e13de 51%,#130e0ebb 86%,transparent);border:0}
+#silkStatus .master header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#silkStatus .master em{font-style:normal;color:#ffda91;font-size:.82em;text-align:left}
+#silkStatus .master strong{font-weight:500;color:#fff6e4;letter-spacing:.1em;font-size:1.25em}
+#silkStatus .master span{text-align:right;font-size:.88em}
+#silkStatus .hp{height:.59em;margin:.41em 0 .24em;border:1px solid #c19768ab;background:#200e0b;box-shadow:0 3px 7px #0007}
+#silkStatus .hp i{background:linear-gradient(#efa778,#a33720 56%,#7c2115 85%)}#silkStatus .second .hp i{background:linear-gradient(#ffdaa7,#d9320b 72%)}
+#silkStatus .poise{height:2px;background:#342926}
+#silkStatus .poise i{background:#efcc90}
+#silkStatus .master small{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:1.09em;padding:.26em 1.6em;color:#fff1d3;letter-spacing:.2em;white-space:nowrap;background:linear-gradient(90deg,transparent,#140b0ee6 23%,#150f0ede 78%,transparent)}
+#silkStatus .master small:empty{display:none}
+#silkStatus .react small{color:#ffe096;text-shadow:0 0 8px #ffa255}
+#silkStatus :is(.gale,.message){position:absolute;left:50%;bottom:24%;transform:translateX(-50%);padding:.5em 2.35em;background:linear-gradient(90deg,transparent,#110d0de3 19%,#110d0ddd 81%,transparent);white-space:nowrap}
+#silkStatus .gale{bottom:32%;display:flex;gap:1.1em;font-size:1.06em}
+#silkStatus .gale b{font-weight:500;color:#ffd388;letter-spacing:.14em}
+#silkStatus .safe b{color:#b1efda}
+body.silkHUD #returnCut{bottom:16%}
+@media(max-width:880px),(max-height:500px){#silkStatus{font-size:12px}#silkStatus .flame{left:1.5vw;width:22vw;padding:.46em}#silkStatus .flame small{font-size:10px}#silkStatus time{display:none}#silkStatus .master strong{font-size:1.05em}.vows{margin:4px 0}.vows section{padding:4px 0}}
+@media(max-width:580px){#silkStatus .master{left:63%;width:68vw}#silkStatus .flame{width:27vw}#silkStatus .flame header span{font-size:9px}}
+body.silkHUD #hud .mark{display:none!important}
+
+
+
+#silkStatus .flame :is(.gale,.message){position:absolute;left:0;transform:none;top:calc(100% + 5px);bottom:auto;width:100%;min-width:170px;padding:.52em .75em;background:linear-gradient(104deg,#130d0cea,#130d0cbd);border-left:2px solid #e2ad68;text-align:left;white-space:normal;line-height:1.55;box-sizing:border-box}
+#silkStatus .flame .gale{justify-content:space-between;align-items:center;gap:.15em;font-size:1em;font-variant-numeric:tabular-nums}
+#silkStatus .flame .gale b{letter-spacing:.04em}
+#silkStatus .flame .safe{border-color:#a4d6bb}
+#silkStatus .flame .message{font-size:.95em}

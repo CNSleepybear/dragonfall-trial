@@ -1,0 +1,16 @@
+.hRoutes{display:grid;grid-template-columns:1fr 1fr;gap:.72rem;margin:1.8vh 0}
+.hRoutes>div{display:grid;gap:.28rem;padding:.69rem .21rem;color:#deddd7;font-size:clamp(12px,1.45vw,16px);background:linear-gradient(165deg,#98764427,#98764408);border-block:1px solid #bb986355}
+.hRoutes>div+div{background:linear-gradient(165deg,#4dbdb526,#4dbdb508);border-color:#75c6c055}
+.hRoutes b{color:#ffd491;font-size:1.19em;letter-spacing:.12em}.hRoutes>div+div b{color:#92e8e1}
+#dockLog{display:flex;align-items:center;position:absolute;top:3.6vh;left:2.45vw;color:#ffe9c6;font:clamp(14px,1.24vw,19px) LongCheng,'Noto Serif CJK SC',serif;text-shadow:0 1px 4px #02040d;pointer-events:none}
+#dockLog>div{width:clamp(232px,22.5vw,368px);background:linear-gradient(99deg,#06111aee,#14212bcb);padding:.76em 1em;border-block:1px solid #eace9273}
+#dockLog b{letter-spacing:.155em;color:#e9c083}#dockLog .timer{display:flex;justify-content:space-between;align-items:center}#dockLog span{font:1.02em Georgia,serif}
+#dockLog article{margin:.54em 0;font-size:.98em}#dockLog small{color:#d1e4e8;font-size:.78em}#dockLog .htrack{height:3px;background:#ffffff26;margin:.52em 0}
+#dockLog i,#returnCut i{height:100%;display:block;background:#78dcd6;transform-origin:left}
+#dockLog.alarm i{background:#ff8056}#dockLog.alarm :is(span,small){color:#ffb195}
+#dockMap{display:block;height:auto;aspect-ratio:3/4;width:clamp(65px,7vw,104px);margin-left:.45em;filter:drop-shadow(0 1px 5px #0008)}
+#dockMap rect{fill:#12242bea;stroke:#dcbf89;stroke-width:.24}#dockMap .sky,#dockMap .cut{stroke-width:3.5}
+#returnCut{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);color:#fff3db;background:linear-gradient(90deg,transparent,#24180cef 22%,#24180cef 78%,transparent);padding:.45em 2.4em;font-size:clamp(15px,1.33vw,22px);letter-spacing:.15em;text-shadow:0 1px 3px #111}
+#returnCut b{color:#ffd27f}#returnCut i{margin-top:.31em;background:#ffd27f;height:2px}#returnCut[hidden]{display:none}
+@media(max-height:540px){#dockLog{font-size:12px;top:2.5vh}#dockLog>div{padding:.54em .77em;width:200px}#dockMap{width:57px}.hRoutes{margin:5px 0}.hRoutes>div{padding:4px 0;gap:2px}}
+@media(max-width:580px){#dockLog{top:2vh;font-size:12px}#dockLog>div{width:203px}#dockMap{width:53px}}
