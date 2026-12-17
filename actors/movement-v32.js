@@ -1,3 +1,6 @@
+import {flyaways} from './wisps39.js'
+import {switch37} from './optics37.js'
+import {makeWeight} from './weight39.js'
 import {contactPass} from './support37.js'
 import {makeMotion} from '../harbor/motion.js'
 import {bodyAccent} from '../tide/accent.js'
@@ -28,12 +31,14 @@ function footState(side){
 export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
  const style=profiles[id], scale=body.scale.x
  const feet=[footState(-1),footState(1)]
+ const transfer=makeWeight(id,root,body,hip,chest,head,feet,style)
  const turnStep=balance(root,hip,chest,head,legs,feet,style)
  const grounded37=contactPass(id,root,body,hip,chest,head,feet,style)
  const motion=makeMotion(id,root,body,hip,chest,head,arms,legs,feet)
  const accent=bodyAccent(id,hip,chest,head,arms)
  let combat=0,finishStrike=false,wasHurt=false,prevMove="",prevCombo=-1,release=1,prevPhase=0
  const jy=id===2&&skin?performanceRig(root,body,hip,chest,head,legs,arms,skin):null
+ const loose=flyaways(id,head,skin,switch37)
  const train=skin&&!jy?.cloth?makeTrain(id,body,hip,chest):null
  const local=new Vec(),pos=new Vec(),rot=new Quat(),q0=new Quat(),q1=new Quat(),euler=new Euler()
  const prop=arms.map(()=>new Quat())
@@ -379,6 +384,7 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
       poseWeight=1
    }
    grounded37(dt,a,hit,newMove)
+   transfer.drive(dt,a,hit,newMove,speed,brake,stop,go,side,fwd,phase,running,spin)
    finishStrike=strike||wasHurt
    combat=finishStrike?.12:max(0,combat-dt)
    correctFeet=key==='parry'||neutral&&(combat>0||((launch>=0&&start<.19&&running)||(!running&&stop<.11)))
@@ -416,7 +422,9 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
       for(let i=0;i<2;i++)solve(feet[i],i,weight)
  }
  return {track,posture,finish(){
+    transfer.finish()
     if(correctFeet||finishStrike||motion.plant)place(1)
     motion.finish()
- },tick:(dt,clock,a)=>{train?.tick(dt,clock,a,go,speed,spin,phase);jy?.after(dt,clock,a,go,speed,spin,phase)},dispose:()=>{train?.dispose();jy?.dispose()}}
+    transfer.remember()
+ },tick:(dt,clock,a)=>{loose?.tick(dt,clock,a,go,speed,spin);train?.tick(dt,clock,a,go,speed,spin,phase);jy?.after(dt,clock,a,go,speed,spin,phase)},dispose:()=>{loose?.dispose();train?.dispose();jy?.dispose()}}
 }

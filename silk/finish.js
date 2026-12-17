@@ -45,7 +45,7 @@ const air = /* glsl */`
         float portalZ=a.z+10.24;
         float aperture=1.-smoothstep(3.72,4.68,length(a.xy-vec2(0.,7.79)+vec2(-.048,.205)*portalZ));
         aperture*=smoothstep(-2.,.0,portalZ)*(1.-smoothstep(5.,19.,portalZ));
-        float light=.123+visibility*(.24+.76*keyPhase)+aperture*(.68+2.25*facing);
+        float light=.136+visibility*(.29+.83*keyPhase)+aperture*(.81+3.38*facing);
         light+=mist*swirls*(.28+.84*visibility)*smoothstep(3.,9.,t);
         float tau=min(.31,rho)*probe.y;
         cold+=trans*light*tau;
@@ -57,7 +57,7 @@ const air = /* glsl */`
   }
 `
 const process = /* glsl */`
- uniform float hallPrint36,portrait36;
+ uniform float hallPrint36,portrait36,manual38;
  const vec3 rec36=vec3(.2126,.7152,.0722);
  float y36(vec3 c){return dot(c,rec36);}
  // Luminance-guided base layer. Compress the base, keep fine contrast.
@@ -80,11 +80,12 @@ const process = /* glsl */`
  vec3 print36(vec3 c){
     float Y=y36(c);
     vec3 wide36=mix(vec3(Y),c,.85);
-    vec3 x=max(vec3(.0),wide36*.865);
+    vec3 x=max(vec3(.0),wide36*.807);
+    x*=mix(vec3(.77,.845,.908),vec3(1.04,1.035,1.015),smoothstep(-4.73,-.71,log2(max(.00005,Y))));
     vec3 film=x*(2.32*x+.128)/(x*(2.28*x+1.03)+.286);
     float lum=y36(film);
     float hot=smoothstep(.39,.97,lum);
-    film=mix(vec3(lum),film,1.23-.40*hot);
+    film=mix(vec3(lum),film,1.12-.29*hot);
     float ember=smoothstep(.014,.12,c.r-c.b);
     float shadow=1.-smoothstep(.018,.274,lum);
     film*=mix(vec3(1.),vec3(.727,.944,1.045),shadow*(1.-ember));
@@ -101,7 +102,7 @@ const process = /* glsl */`
     float lum=y36(raw);
     float shadow=clamp(1.-a.b,0.,1.)*(1.-smoothstep(.44,1.27,peak));
     c*=1.-shadow*vec3(.377,.338,.286);
-    c*=exposure36(log2(max(.00024,lum)));
+    if(manual38<.5)c*=exposure36(log2(max(.00024,lum)));
     // A restrained silver veil and a separately integrated amber term.
     vec3 D=mat3(eyeWorld)*normalize(p);
 
@@ -109,10 +110,10 @@ const process = /* glsl */`
 
     float haze=(1.-exp(-z*.014))*(1.-.82*sky);
     c*=1.-haze;
-    c+=vec3(.086,.176,.288)*(haze*.084+a.x*(.424-.207*sky));
-    c+=vec3(.953,.397,.112)*a.y*.048;
+    c+=vec3(.094,.189,.33)*(haze*.043+a.x*(.497-.22*sky));
+    c+=vec3(1.,.379,.096)*a.y*.032;
     vec3 tight=texture2D(glow,v).rgb,broad=texture2D(wide,v).rgb;
-    c+=tight*.117+broad*.102;
+    c+=tight*.144+broad*.106;
     // Wide halation around the bright sources, independent of display resolution.
     vec2 delta=vec2(.0115)*vec2(px.x/px.y,1.);
     vec3 ring=vec3(0.);
@@ -136,9 +137,9 @@ function sub(source,key,value){
    return source.replace(key,value)
 }
 export function installFinish(scene,camera,airMaterial,grade,halo){
- const enabled={value:0},field={value:null},baked={value:0},portrait={value:0}
+ const manual={value:0},enabled={value:0},field={value:null},baked={value:0},portrait={value:0}
  Object.assign(airMaterial.uniforms,{hallPrint36:enabled,field36:field,fieldOn36:baked})
- Object.assign(grade.uniforms,{hallPrint36:enabled,portrait36:portrait})
+ Object.assign(grade.uniforms,{manual38:manual,hallPrint36:enabled,portrait36:portrait})
  airMaterial.fragmentShader=airHead+sub(airMaterial.fragmentShader,'float travel=min(25.',air+'float travel=min(25.')
  let main=grade.fragmentShader
  main=sub(main,'void main(){',process+'\nvoid main(){')
@@ -161,6 +162,7 @@ export function installFinish(scene,camera,airMaterial,grade,halo){
  halo.fragmentShader=sub(h,'vec4(sum,1.)','sum')
  return function prepare(){
     const a=scene.silkFinish
+    manual.value=a?.manual.value||0
     enabled.value=a?.on.value||0
     field.value=a?.light.value||null
     baked.value=a?.baked.value||0

@@ -1,3 +1,4 @@
+import {lit39} from './light39.js'
 import {optics} from './optics37.js'
 import {sculpt} from './expression.js'
 import {b as Attribute} from '../l-BkoRo2O1y41P.js'
@@ -158,4 +159,5 @@ export function finish(shader){
    .replace('float thick=(.34+1.38*v+.58*bow)','float thick=(.38+1.49*v+.66*bow)')
    .replace('.88+.16*spokes','.83+.125*spokes')
   optics(shader)
+  lit39(shader)
 }

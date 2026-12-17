@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>龙城 · 逆月 | V37 绸廊巡览</title>
+<title>龙城 · 逆月 | V39 绸廊巡览</title>
 <link rel="icon" href="art/crest.svg">
 <style>
 @font-face{font-family:LC;src:url(art/song.woff)}
@@ -46,16 +46,29 @@ body.clean>div:not(#cover){display:none!important}
 @media(min-width:941px) and (max-width:1460px){nav{max-width:78vw}nav a,nav button{font-size:13px;padding:4px 7px}}
 @media(max-width:930px){nav{justify-content:flex-end}}
 @media(max-width:500px){nav button,nav a{font-size:11px;min-height:27px;padding:3px 5px}}
+
+#lighting{position:absolute;top:calc(100% - 13px);right:3vw;pointer-events:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:10px;background:#10131aeb;border-top:1px solid #d8b07299;box-shadow:0 8px 24px #0004;max-width:94vw}
+#lighting button{font-size:13px;min-width:82px;padding:6px 10px}
+#lighting button:disabled{opacity:.55;cursor:default}
+#controls[aria-expanded=true]{color:#ffe3a3;background:#42281bce}
+#lighting:after{grid-column:1/4;content:'G 反弹光　　 L 锁定曝光　　 N 命灯预览';color:#dcb588;font-size:12px;text-align:center;padding-top:6px}
+@media(max-width:950px),(max-height:485px){#lighting{top:calc(100% - 6px);padding:6px}#lighting button{min-width:0;padding:4px 7px;font-size:12px}}
+@media(max-height:440px){#lighting:after{display:none}}
+#track:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#track #timeline{min-width:88px;flex:1}
+#track button{white-space:nowrap}
+#track #cue39[aria-pressed=true]{color:#ffe2a4}
+@media(max-width:720px){#track #clock{flex:1 1 100%;min-width:0;font-size:12px}#track:not([hidden]){gap:4px}#track button{padding:4px 7px}}
 </style></head><body>
 <canvas tabindex="0" aria-label="绸廊巡览视窗"></canvas>
 <header><div id="brand"><small>龙城 · 逆月　 /　巡览</small><b id="name">悬火绸廊</b></div>
-<nav><button id="study" title="按 P 切换 5 组烬羽近景">近看烬羽</button><button id="skin" title="按 F7 单独切换皮肤、眼睛与头发">角色精修</button><button id="grade">光影增强</button><button id="bake">载入烘焙</button><button id="detail">动态光影</button><button id="pause">定格</button><button id="reset">归位</button><button id="snap">存图</button><button id="hide">净屏</button><a id="quality">切换画质</a><a href="./?vista=afterlight">返回游戏</a></nav></header>
+<nav><button id="study" title="按 P 切换 5 组烬羽近景">近看烬羽</button><button id="controls" aria-expanded="false" aria-controls="lighting">光照对照</button><span id="lighting" hidden><button id="gi" title="G · 间接光">反弹光</button><button id="meter" title="L · 切换局部曝光">锁曝光</button><button id="lamp" title="N · 仅静态展示">命灯</button><button id="skin" title="按 F7 单独切换皮肤、眼睛与头发">角色精修</button><button id="grade">光影增强</button><button id="bake">载入烘焙</button><button id="detail">动态光影</button></span><button id="pause">定格</button><button id="reset">归位</button><button id="snap">存图</button><button id="hide">净屏</button><a id="quality">切换画质</a><a href="./?vista=afterlight">返回游戏</a></nav></header>
 <footer><div id="track" hidden><output id="clock"></output>
 <input type="range" id="timeline" aria-label="回放进度" min="0" value="0" step="1">
-<button id="speed" aria-label="调整回放速度">1×</button><button id="advance">单帧</button></div>
+<button id="cue39" title="按 B 切换命中音效" aria-pressed="false">击音 · 关</button><button id="speed" aria-label="调整回放速度">1×</button><button id="advance">单帧</button></div>
 <div id="choices"><div id="views"></div><button id="play">实战回放</button></div>
-<p class="keys"><span>拖动转向　滚轮变焦　<kbd>WASD</kbd> 平移　<kbd>Q E</kbd> 升降　</span><kbd>P</kbd> 特写　<kbd>F7</kbd> 材质　<kbd>0</kbd> 回放　<kbd>F8</kbd> 烘焙　<kbd>F9</kbd> 动态　<kbd>F10</kbd> 增强　<kbd>空格</kbd> 定格　<kbd>H</kbd> 显隐界面　<kbd>C</kbd> 存图</p></footer>
+<p class="keys"><span>拖动转向　滚轮变焦　<kbd>WASD</kbd> 平移　<kbd>Q E</kbd> 升降　</span><kbd>P</kbd> 特写　<kbd>F7</kbd> 材质　<kbd>0</kbd> 回放　<kbd>G</kbd> 反弹光　<kbd>L</kbd> 锁曝光　<kbd>N</kbd> 灯火　<kbd>空格</kbd> 定格　<kbd>H</kbd> 显隐界面　<kbd>C</kbd> 存图</p></footer>
 <button id="restore">显示界面</button>
-<div id="cover"><small>龙城 · 逆月　 /　V37</small><h1>悬火绸廊</h1><span id="loading">正在点亮沿途的宫灯…</span><a href="./?vista=afterlight">返回游戏</a></div>
-<script type="module" integrity="sha384-qnfwF9RqXeiiHpANlai7lBNiA5NL72+xXBholOs5wEh2XRtdWlEwRoGrJgg+YjIx" src="silk/tour.js"></script>
+<div id="cover"><small>龙城 · 逆月　 /　V39</small><h1>悬火绸廊</h1><span id="loading">正在点亮沿途的宫灯…</span><a href="./?vista=afterlight">返回游戏</a></div>
+<script type="module" integrity="sha384-C8NFKQ1rlXb9w2Z1B3xemUfmf4iQgSa02Y4XUouB1jy8/evbTJ73wOaxJPIT/1lO" src="silk/tour.js"></script>
 </body></html>

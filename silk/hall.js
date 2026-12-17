@@ -1,3 +1,4 @@
+import {detail38} from './veranda38.js'
 import {ember} from './ember.js'
 import {makeLantern} from './lantern.js'
 import {votive} from './flame.js'
@@ -221,7 +222,7 @@ export function makeHall(scene,high,reset=()=>{}){
     pillar(4.94*s,-10.59,H,9.7,1.35)
     for(let i=1;i<=5;i++){
        const q=i/6
-       if(s===1&&i===1)line(M,[-4.94,H+8.97,-10.59],[4.94,H+8.97,-10.59],1.62,.018,gild)
+
        const x=s*(5.12+.487*i)
        drop(x,H+6.54-.51*i,-10.37,1.34-i*.083,true)
        rod(M,x,H+6.54-.51*i,-10.37,x,H+8.83,-10.37,.015,brass)
@@ -282,6 +283,7 @@ export function makeHall(scene,high,reset=()=>{}){
     return {core,sky,tag,ring,volume}
  })
  relief(M,W,L,rod)
+ detail38(M,W,L,rod,lamps,high)
  const tassels=cloth(root,high)
  const bakes=[rock.flush(),M.flush(),W.flush(),L.flush()]
  const night=afterDark(scene,root,scan,map,high)
@@ -355,7 +357,7 @@ function cloth(root,high){
       pos.push(0,0,0)
       axis.push(x,z,y-l,Math.abs(yaw)>1?w*.5:0)
       uv.push(i/cols,1-j/rows)
-      const c=new Color([0xc14635,0xd85638,0xad3926][style])
+      const c=new Color([0xb1372b,0xb84e32,0x85241c][style])
       col.push(c.r,c.g,c.b)
       if(j<rows&&i<cols)id.push(f,f+1,f+1+cols,f+1,f+2+cols,f+1+cols)
     }
@@ -372,8 +374,9 @@ function cloth(root,high){
  const g=new Geo()
  g.setAttribute('silkAxis',new Attr(axis,4))
  g.setIndex(id);g.setAttribute('position',new Attr(pos,3));g.setAttribute('color',new Attr(col,3));g.setAttribute('uv',new Attr(uv,2))
- const pattern=paint(512,(c,n)=>{
-    c.fillStyle='#fe9692';c.fillRect(0,0,n,n)
+ const pattern=paint(1024,(c,n)=>{
+    c.scale(2,2);n=512
+    c.fillStyle='#da7871';c.fillRect(0,0,n,n)
     c.lineWidth=5;c.strokeStyle='#ffe99c'
     for(const gap of [8,21,32])c.strokeRect(gap,gap,512-gap*2,512-gap*2)
     c.translate(256,256)
@@ -405,6 +408,12 @@ function cloth(root,high){
         gl_Position=vec4(2.,2.,2.,1.);`)
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
        float thread=smoothstep(.37,.73,texture2D(map,vMapUv).g);
+       vec2 yarn=vMapUv*vec2(382.,506.);
+       vec2 visibility=1.-smoothstep(vec2(.09),vec2(.46),fwidth(yarn));
+       float grain=dot(cos(6.28318*yarn)*visibility,vec2(.054,.039));
+       float selvedge=1.-smoothstep(.009,.023,min(vMapUv.x,1.-vMapUv.x));
+       float motif=sin(vMapUv.y*294.)*sin(vMapUv.x*238.);
+       diffuseColor.rgb*=.91+grain+motif*.026+.29*selvedge;
        #include <color_fragment>
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.869,.416,.107),thread*.54);
     `)

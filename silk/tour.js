@@ -1,7 +1,8 @@
+import {accent39} from '../actors/sound39.js'
 // The interactive tour and unranked input replay share the shipping render pipeline.
 import {playback} from './playback.js'
-import {makeView} from '../l-MxOZSDh5AYPn-v37.js'
-import {c as game} from '../l-jxrfwNPrmWvy-v37.js'
+import {makeView} from '../l-MxOZSDh5AYPn-v39.js'
+import {c as game} from '../l-jxrfwNPrmWvy-v39.js'
 import {i as realm} from '../l-B6C_lui8DnNv.js'
 import {startSilk,X,Z} from './trial.js'
 const stations=[
@@ -28,9 +29,24 @@ async function init(){
  const view=makeView(canvas,{quality:high?'high':'low',stats:false,shake:false,traceWater:true,taa:true,msaa:high,film:true,detail:true},()=>{})
  await Promise.all([view.ready,view.loadCast([2],false)])
  const save=realm([2]);save.realm.seenVista=true;save.realm.lever=true
- let reel=null,speed=1,seekStep=0
+ let reel=null,speed=1,seekStep=0,ctx39=null,volume39=null,sound39=false
  const level=startSilk(game,save,e=>reel?.emit(e),false),d=level.silk,boss=d.boss
  reel=playback(level,view,$('timeline'),$('clock'))
+ reel.setCue(ev=>{if(sound39&&ctx39?.state==='running')accent39(ctx39,volume39,ev,.61)})
+ const button39=$('cue39')
+ button39.onclick=async()=>{
+   try{
+     if(!ctx39){
+        const AC=window.AudioContext||window.webkitAudioContext
+        ctx39=new AC({latencyHint:'interactive'})
+        volume39=ctx39.createGain();volume39.connect(ctx39.destination)
+     }
+     if(ctx39.state!=='running')await ctx39.resume()
+     sound39=!sound39;volume39.gain.value=sound39?1:0
+     button39.textContent=sound39?'击音 · 开':'击音 · 关'
+     button39.setAttribute('aria-pressed',sound39)
+   }catch{button39.textContent='击音不可用'}
+ }
  d.onLens=cam=>{
     const framed=()=>{if(cam.aspect<1.28)cam.fov=Math.min(96,360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)*Math.min(1.97,1.28/cam.aspect)))}
     if(reel.active){reel.lens(cam);framed();return}
@@ -43,8 +59,32 @@ async function init(){
  $('loading').textContent='正在载入地面光照与立体探针…'
  const light=view.courtLighting()
  await light.ready
+ const testLevels=[100,29,28]
+ let testIndex=0
+ function panel(open){
+   $('lighting').hidden=!open
+   $('controls').setAttribute('aria-expanded',open)
+ }
+ $('controls').onclick=()=>panel($('lighting').hidden)
+ $('gi').onclick=()=>{light.bounce();sync();dirty=true}
+ $('meter').onclick=()=>{light.meter();sync();dirty=true}
+ $('lamp').onclick=()=>{
+    if(reel.active)return
+    testIndex=(testIndex+1)%testLevels.length
+    d.light=testLevels[testIndex];view.resetHistory();sync();dirty=true
+ }
  function sync(){
    const s=light.status()
+   const on=s.transport&&s.enabled
+   $('gi').disabled=!on
+   $('gi').textContent=on?'反弹 · '+(s.indirect?'开':'关'):s.transport?'请开烘焙':'基础烘焙'
+   $('gi').setAttribute('aria-pressed',on&&s.indirect)
+   $('meter').disabled=!high||!s.finish
+   $('meter').textContent=!high||!s.finish?'基础曝光':s.manual?'固定 0 EV':'局部曝光'
+   $('meter').setAttribute('aria-pressed',!!(high&&s.finish&&s.manual))
+   $('lamp').disabled=reel.active
+   $('lamp').textContent=reel.active?'跟随回放':'命灯 · '+testLevels[testIndex]
+   $('lamp').setAttribute('aria-pressed',!reel.active&&testIndex===2)
    $('skin').textContent=look37()?'角色精修':'原版材质'
    $('skin').setAttribute('aria-pressed',look37())
    $('bake').textContent=s.error?'实时照明':s.enabled?'烘焙 · 开':'烘焙 · 关'
@@ -69,12 +109,12 @@ async function init(){
     if(on){
        $('study').setAttribute('aria-pressed',false)
        $('name').textContent='护灯回放'
-       reel.start();pause(false);dirty=true;key.clear()
+       testIndex=0;reel.start();pause(false);dirty=true;key.clear();sync()
     }else if(reel.active){
        reel.stop()
        // Discard the previous take's skeletal blend, particles and weapon trails.
        // Rebind just the cast. The hall and loaded lightmaps are retained by makeView.
-       view.bind(level);pause(false);dirty=true
+       view.bind(level);pause(false);dirty=true;sync()
     }
  }
  function setStation(i,detail=-1){
@@ -105,7 +145,10 @@ async function init(){
  setStation(first>=0?8:clamp(parseInt(params.get('shot'))||1,1,stations.length)-1,first)
  $('study').onclick=()=>setStation(8,(study+1)%studies.length)
  $('skin').onclick=()=>{toggle37();view.resetHistory();sync();dirty=true}
- if(params.get('play')==='1')movie(true)
+ if(params.get('play')==='1'){
+   movie(true)
+   if(params.get('test')==='1'){reel.seek(525);speed=.5;$('speed').textContent='0.5×'}
+ }
  $('grade').onclick=()=>{light.finish();sync();dirty=true}
  $('detail').onclick=()=>{light.detail();sync();dirty=true}
  $('play').onclick=()=>{if(reel.active)setStation(current,study);else movie(true)}
@@ -137,11 +180,17 @@ async function init(){
    if(/^Digit[1-9]$/.test(c))setStation(Number(c.at(-1))-1)
    if(c==='ArrowLeft'||c==='ArrowRight')setStation(current+(c==='ArrowLeft'?-1:1))
    if(c==='KeyP')$('study').click()
+    if(c==='KeyB'&&reel.active){button39.click();return}
    if(c==='F7')view.resetHistory()
    if(c==='Digit0')$('play').click()
    if(c==='Period'&&reel.active)$('advance').click()
    if(c==='F7'||c==='F8'||c==='F9'||c==='F10'){sync();dirty=true}
-   if(c==='Escape')document.body.classList.remove('clean')
+   if(c==='Escape'){document.body.classList.remove('clean');panel(false)}
+   if(['KeyG','KeyL','KeyN'].includes(c)){
+      const btn=$({KeyG:'gi',KeyL:'meter',KeyN:'lamp'}[c])
+      if(!btn.disabled)btn.click()
+      if(!document.body.classList.contains('clean'))panel(true)
+   }
    const shortcut={KeyR:'reset',Space:'pause',KeyH:'hide',KeyC:'snap'}[c]
    if(shortcut)$(shortcut).click()
  })
@@ -175,12 +224,13 @@ async function init(){
        if(capture){
           capture=false
           const a=document.createElement('a')
-          a.download='龙城逆月_V37_'+(reel.active?'回放_'+$('timeline').value:$('name').textContent)+(look37()?'_精修':'_原材质')+(light.status().finish?'_增强':'_基础')+(light.status().dynamic?'_动态':'')+(light.status().enabled?'_烘焙':'_实时')+'.png'
+          a.download='龙城逆月_V39_'+(reel.active?'回放_'+$('timeline').value:$('name').textContent)+(light.status().indirect?'_反弹':'_无反弹')+(light.status().manual?'_锁曝光':'')+(reel.active?'':'_命灯'+d.light)+(look37()?'_精修':'_原材质')+(light.status().finish?'_增强':'_基础')+(light.status().dynamic?'_动态':'')+(light.status().enabled?'_烘焙':'_实时')+'.png'
           a.href=canvas.toDataURL('image/png');a.click()
        }
     }
     requestAnimationFrame(tick)
  }
+ if(params.get('light')==='1'){panel(true);if(high&&!light.status().manual)light.meter()}
  sync();tick(performance.now());$('cover').hidden=true
 }
 init().catch(fail)

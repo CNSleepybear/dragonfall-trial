@@ -38,20 +38,46 @@ function vista(root,high){
      for(let j=-2;j<=2;j++)if((j+i+1)%3)lit.beam(x+j*.26,z+1,y-.8,.08,.086,.263,0xf3ae69)
    }
  }
+ // Roofs beyond the side galleries are visible on the return walk.
+ if(high)for(let side of [-1,1]){
+    for(let j=0;j<12;j++){
+       const x=side*(15.3+(j*3.785)%11),z=-15+j*3.67;
+       let k=.78+.27*cos(j*4.83),y=-.3+2.1*sin(j*1.49+side);
+       if(j%3===1)spire(x,z,y,k,4+j%4,j);
+       else{
+          silhouettes.beam(x,z,y-3.4,3.91,4.37,6.8,slate);
+          for(let i=0;i<3;i++){
+             const w=2.04-i*.44
+             silhouettes.beam(x,z,y+.37*i,w*2,4.86,.43,gray);
+             silhouettes.beam(x,z,y+.37*i-.18,2*w+.14,4.94,.065,slate)
+          }
+          for(let s of [-1,1])for(let n=0;n<7;n++){
+             if((j+n+s)%3)lit.beam(x-s*1.97,z+(n-3)*.39,y-.78,.04,.235,.68,0xeea34e)
+          }
+       }
+    }
+    for(let i=0;i<23;i++){
+      const z=-24.3+.37*(i%3),x=side*(1.84+i*.55)
+      const t=2.21+1.27*Math.abs(sin(i*.78+side))
+      silhouettes.beam(x,z,t*.5-2.35,.69,.63,t+4.7,slate)
+      silhouettes.pillar(x,z,t,.72,.083,.772,gray,4)
+      if((i+side)%3)lit.beam(x,z+.337,t-.28,.082,.05,.273,0xeea773)
+    }
+ }
  silhouettes.flush();lit.flush()
 }
 export function afterDark(scene,root,scan,soft,high){
  if(scene.userData.exportOnly)return {tick(){},dispose(){}}
  const oldFog=scene.fog,oldEnv=scene.environmentIntensity
- scene.fog=new Fog(0x516781,.0213);scene.environmentIntensity=.278
+ scene.fog=new Fog(0x455f77,.0232);scene.environmentIntensity=.219
  const sources=[]
  scene.traverse(l=>{
     if(!l.isLight)return
     if(l.isDirectionalLight||l.isHemisphereLight){
        sources.push([l,l.intensity,l.color.clone(),l.groundColor?.clone()])
-       if(l.isHemisphereLight){l.intensity=.708;l.color.setHex(0xc4daff);l.groundColor.setHex(0x967c82)}
+       if(l.isHemisphereLight){l.intensity=.469;l.color.setHex(0xc4daff);l.groundColor.setHex(0x967c82)}
        else if(l.intensity>1){l.color.setHex(0xc1deff);l.intensity=1.83}
-       else{l.color.setHex(0xffdfc7);l.intensity=.64}
+       else{l.color.setHex(0xffdfc7);l.intensity=.47}
     }
  })
  const base=scene.children.find(o=>o.material?.uniforms?.worldMap)?.material.uniforms.worldMap.value
@@ -85,11 +111,18 @@ export function afterDark(scene,root,scan,soft,high){
       float mare=clamp((cr-.319)*3.49,.0,.64);
       float veil=smoothstep(.28,.82,luma);
       float edge=1.-smoothstep(.82,1.,r);
-      vec3 disc=mix(vec3(.79,.565,.353),vec3(1.409,1.30,1.077),edge);
-      disc*=.96-mare*.78;
+      vec3 disc=mix(vec3(.87,.732,.526),vec3(1.66,1.56,1.315),edge);
+      float limb=pow(max(.0,1.-r*r),.36);
+      disc*=.72+.36*limb;
+      disc+=vec3(.44,.39,.31)*exp(-abs(r-.93)*54.);
+      disc*=1.04-mare*.98;
       sky=mix(sky,disc*(.55+.75*veil),face);
    }
-   sky+=vec3(.134,.083,.037)*exp(-6.*abs(1.-r));
+   sky+=vec3(.223,.194,.153)*exp(-3.7*abs(1.-r));
+   vec2 nuv=vec2(ang*.221+season*.0011,dir.y*1.33+.63);
+   float cloud=texture2D(strata,nuv).b+.39*texture2D(strata,nuv*2.36+vec2(.043,-.34)).b;
+   float veil38=smoothstep(.513,.728,cloud)*exp(-5.1*abs(dir.y-.137));
+   sky=mix(sky,vec3(.064,.113,.197)+spread*vec3(.23,.22,.19),veil38*.52);
    sky=mix(vec3(.056,.121,.191),sky,smoothstep(-.14,.116,dir.y));
    float fogBand=exp(-abs(dir.y-.038)*12.);
    float cirrus=texture2D(strata,vec2(ang*.528+season*.0029,dir.y*4.2)).b;

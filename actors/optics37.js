@@ -19,7 +19,7 @@ export function attachField(g,raw){
  g.userData.bio37=j/4
  g.setAttribute('field37',new Attribute(a,4,true))
 }
-const switch37={value:1}
+export const switch37={value:1}
 export function look37(){return !!switch37.value}
 export function toggle37(){switch37.value=1-switch37.value}
 if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
@@ -49,6 +49,12 @@ const vert=`
 const lib=`
 // First moment of a half-wave rectified cosine convolved with the local
 // Gaussian tangent distribution. Use a narrow lobe plus a longer dermal tail.
+vec3 shade38(){
+ #ifdef DF_COURT37
+   if(hallDynamic>.5)return vec3(1.,min(1.,hallHue[0].g/.389),min(1.,hallHue[0].b/.088));
+ #endif
+ return vec3(1.);
+}
 vec3 gauss37(float c,vec3 width){
  vec3 x=vec3(c)/width;
  vec3 d=exp(-.5*x*x);
@@ -134,8 +140,8 @@ const wet=`
   float tear37=dcAA(abs(y-lower-.87)-.24,aa+.05)*bow*hole;
   shine+=eyeOn37*fade*socket*mask*hole*(
      vec3(.49,.76,1.)*visible37*(moon37+.58*window37)
-    +vec3(1.,.56,.212)*lamp37*power37*1.36
-    +vec3(.48,.61,.78)*tear37*(.23+.77*smoothstep(-1.,.81,dot(cn37,hw37))));
+    +shade38()*vec3(1.,.56,.212)*lamp37*power37*1.36
+    +vec3(.26,.34,.46)*tear37*(.23+.77*smoothstep(-1.,.81,dot(cn37,hw37))));
 `
 const response=`
  // Bind-space field converted by the actual bone rotation above. Smoothly remove the
@@ -157,7 +163,7 @@ const response=`
        float c37=dot(nn37,key37),f37=dot(nn37,fill37);
        vec3 pigment37=sqrt(max(vec3(.018),pigment));
        vec3 d37=diffuse37(c37,width37)-max(0.,c37);
-       d37+=power37*vec3(1.,.64,.37)*(diffuse37(f37,width37)-max(0.,f37));
+       d37+=power37*shade38()*vec3(1.,.64,.37)*(diffuse37(f37,width37)-max(0.,f37));
        vec3 forward37=exp(-thick37/vec3(8.4,3.55,2.26));
        float back37=.78*max(0.,-c37)*pow(max(0.,-dot(wo37,key37)),2.)
             +power37*max(0.,-f37)*pow(max(0.,-dot(wo37,fill37)),2.);
@@ -166,12 +172,21 @@ const response=`
        // Replace a portion of the flat portrait fill by a wide transmitted lobe.
        float lambert37=.66*smoothstep(-.48,.94,c37)+.34*smoothstep(-.55,.98,f37);
        float ear37=pow(1.-facing37,1.6)*(.17+.83*max(0.,-c37));
-       dermis37*=mix(vec3(.789,.732,.76),vec3(1.06,1.068,1.087),lambert37);
+       #ifdef DF_COURT37
+          dermis37*=mix(vec3(.636,.592,.663),vec3(1.048,1.064,1.09),lambert37);
+          float lampSide=smoothstep(-.36,.9,f37);
+          float belowBrow=smoothstep(.0,.83,ao37);
+          vec3 wrap=mix(vec3(.76,.818,.98),vec3(1.09,.985,.888)*mix(vec3(1.),shade38(),.33),lampSide);
+          dermis37*=mix(vec3(1.),wrap,.94*hallDynamic);
+          dermis37+=pigment37*vec3(.18,.067,.019)*shade38()*lampSide*belowBrow*power37*hallDynamic;
+       #else
+          dermis37*=mix(vec3(.789,.732,.76),vec3(1.06,1.068,1.087),lambert37);
+       #endif
        dermis37+=pigment37*(vec3(.154,.035,.016)*ear37+
             vec3(.133,.058,.049)*forward37*(1.-lambert37))*(.38+.62*ao37);
        float hl37=pow(clamp(dot(nn37,normalize(fill37+wo37)),0.,1.),46.);
        float keySpec37=pow(clamp(dot(nn37,normalize(key37+wo37)),0.,1.),64.);
-       dermis37+=vec3(1.,.79,.56)*power37*hl37*.182*ao37+vec3(.122,.147,.165)*keySpec37*ao37;
+       dermis37+=shade38()*vec3(1.,.79,.56)*power37*hl37*.182*ao37+vec3(.122,.147,.165)*keySpec37*ao37;
        dermis37+=pigment37*vec3(.021,.015,.016)*smoothstep(.02,.44,ao37);
        outgoingLight=mix(outgoingLight,dermis37,exposed37*fidelity37);
     }
@@ -190,7 +205,7 @@ const response=`
        float fiber37=clamp(.69+.26*broad+.24*fine,.041,1.34)*(.08+.92*ao37);
        vec3 tint37=sqrt(clamp(pigment,0.,1.));
        vec3 sheen37=(vec3(.145,.167,.234)*specK+vec3(.118,.071,.063)*specU+
-              vec3(.283,.153,.068)*specL*power37+tint37*split37*.208)*fiber37;
+              shade38()*vec3(.283,.153,.068)*specL*power37+tint37*split37*.208)*fiber37;
        float silhouette37=smoothstep(.0,.26,facing37);
        vec3 lock37=outgoingLight*(.47+.266*ao37)*mix(.65,1.,silhouette37)
                 +sheen37*(.37+.63*silhouette37)*(.083/sd);

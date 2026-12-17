@@ -1,0 +1,32 @@
+{
+  "faces": 329978,
+  "geometry": "bb630dad87cae0e79a4766ed8bf59f4db75f94e2ef1e1738bfe38adbd49fcf3a",
+  "lamps": "2ccf14ac505c461bda3806c33f3eacc8b455e8a77dd9ed9ab36cb630bef99d26",
+  "bounds": [
+    -10,
+    -12,
+    10,
+    23
+  ],
+  "floorSamples": 512,
+  "areaSamples": 64,
+  "probeSamples": 384,
+  "maxDiffuseHits": 3,
+  "note": "floor: sqrt(sky and local direct / 5) on left, sqrt(indirect only) on right. Moon direct uses V37 visibility. Volume: 8 by 5 slices, 64 by 112 each, sqrt(indirect / 1.2).",
+  "floor": {
+    "size": [
+      1280,
+      1120
+    ],
+    "sha256": "cc8d8b903f26074208f437aa3b09e1ba47ce950cfc9b128f0b7ddacb86849e0b",
+    "bytes": 708906
+  },
+  "field": {
+    "size": [
+      512,
+      560
+    ],
+    "sha256": "ab19350353ebf64450343de3b76eeb95bec90949bd93d395c99f224e2d75dd8f",
+    "bytes": 328931
+  }
+}

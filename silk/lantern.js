@@ -1,3 +1,4 @@
+import {flameColor} from './transport38.js'
 // The light meter carried in the scene. Pivot in the centre of the paper shade.
 import {G as Group,M as Pbr,k as Cylinder,aa as Torus,ab as Sphere,D as Both,C as Color,o as Attr} from '../l-BkoRo2O1y41P.js'
 import {add,layer,flat,glow} from '../tide/court.js'
@@ -48,6 +49,25 @@ export function makeLantern(carry,rod,map){
  }
  paper.setAttribute('color',new Attr(colors,3))
  const flame=add(carry,paper,flat(0xffffff,{vertexColors:true,side:Both}))
+ // Fibre opacity and a cut-paper quatrefoil share the octagonal shade's UVs.
+ const leaf=flame.material
+ leaf.customProgramCacheKey=()=>'jinyu-lantern-38'
+ leaf.onBeforeCompile=s=>{
+    s.vertexShader='varying vec2 paper38;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n paper38=uv;')
+    s.fragmentShader='varying vec2 paper38;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      vec2 st=paper38*vec2(8.,1.);
+      vec2 motif=vec2(fract(st.x)-.5,st.y-.5);
+      vec2 p=vec2(motif.x*1.43,motif.y*2.78);
+      float a=atan(p.y,p.x),d=length(p);
+      float t=d-.31-.074*cos(4.*a);
+      float blur=clamp(fwidth(p.y),.004,.13);
+      float petals=1.-smoothstep(.012,.015+blur,abs(t));
+      float lines=1.-smoothstep(.002,.004+blur,abs(abs(motif.y)-.383));
+      float fine=1.-smoothstep(.07,.39,fwidth(st.y)*45.);
+      float fibres=sin(st.y*282.74+sin(st.x*13.4)*.33)*.058+sin(st.x*133.)*.024;
+      outgoingLight*=1.-.42*petals-.48*lines+fine*fibres;
+      #include <opaque_fragment>`)
+ }
  const cord=new Group();cord.position.y=-.175;carry.add(cord)
  const S=layer(cord,new Pbr({vertexColors:true,roughness:.63,emissive:0x230400}),'命灯 · 垂穗',false)
  S.pillar(0,0,-.091,.004,.004,.094,brass,5)
@@ -64,7 +84,11 @@ export function makeLantern(carry,rod,map){
  // Substep a damped suspension. Drop velocity on teleport, replay seek or tab resume.
  let prev=-1,x=0,z=0,vx=0,vz=0,rx=0,rz=0,dx=0,dz=0
  return function update(p,t,d,wind){
-    const tx=p.x-X+.516*cos(p.yaw),tz=p.z-Z-.516*sin(p.yaw)
+    // Drift behind the free shoulder during combat, leaving the line of contact clear.
+    const entrance=d.active&&d.started?min(1,d.elapsed/.58):0
+    const tuck=entrance*entrance*(3-2*entrance)
+    const lateral=.516-1.20*tuck,rear=-.56*sin(PI*tuck)-.32*tuck
+    const tx=p.x-X+lateral*cos(p.yaw)+rear*sin(p.yaw),tz=p.z-Z-lateral*sin(p.yaw)+rear*cos(p.yaw)
     const dt=t-prev
     if(prev<0||dt<0||dt>.22||hypot(x-tx,z-tz)>.94||(dt===0&&hypot(x-tx,z-tz)>.37)){
        x=tx;z=tz;dx=dz=rx=rz=vx=vz=0
@@ -83,9 +107,9 @@ export function makeLantern(carry,rod,map){
     carry.position.set(tx+(x-tx)*k,H+1.394+.034*sin(3.76*t)+.024*min(1,len*5),tz+(z-tz)*k)
     carry.rotation.set(.056*cos(t*3.2)+.17*(tz-z),.59*sin(t*1.6),.096*sin(t*3.76)+wind*.048+.25*(x-tx))
     cord.rotation.set(max(-.88,min(.88,rx)),0,max(-.88,min(.88,rz)))
-    const panic=d.light<29,heat=.54+.0046*d.light
-    flame.material.color.setHex(panic?0xff421b:0xffedbb).multiplyScalar(heat+.045*sin(17*t))
-    light.material.color.setHex(panic?0xff2309:0xff7518)
+    const [r,g,b]=flameColor(d.light),heat=.54+.0046*d.light
+    flame.material.color.setRGB(r,1.98*g,5.34*b).multiplyScalar(heat+.045*sin(17*t))
+    light.material.color.setRGB(r,.54*g,.13*b)
     light.material.opacity=.385+.0035*d.light+sin(t*17)*.036
  }
 }

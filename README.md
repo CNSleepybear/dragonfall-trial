@@ -1,12 +1,19 @@
 # 龙城 · 逆月 DRAGONFALL
 
-> V37 公开试玩 · 浏览器 WebGL 动作 RPG
+> V39 公开试玩 · 浏览器 WebGL 动作 RPG
 
 ![龙城 · 逆月](stills/dawn-cover.webp)
 
 月蚀之夜，四位同行者踏入龙城。穿过月轮，点亮遗灯，敲响城中沉睡的钟。
 
-## V37 · 悬火绸廊
+## V39 · 回锋
+
+四位同行者更新了面部轮廓、眼神光与动态发丝。轻重击调整了落脚与收势，弹反、回锋和轻击分别使用不同的火花、停顿和击音。悬火绸廊加入灯火反射与局部间接光。
+
+- [回锋慢放](https://cnsleepybear.github.io/dragonfall-trial/court.html?play=1&test=1&quality=high)　从第 525 帧开始半速播放。按 `B` 开关击音，空格暂停，按 `.` 逐帧查看弹反、回锋和轻击。
+- [灯下巡览](https://cnsleepybear.github.io/dragonfall-trial/court.html?shot=6&light=1&quality=high)　按 `G` 对照间接光，`L` 切换曝光，`N` 预览命灯亮度。
+
+## 悬火绸廊
 
 从 [月门余照](https://cnsleepybear.github.io/dragonfall-trial/?vista=afterlight) 选择「悬火绸廊」，点燃誓灯，迎战照夜侯。挑战单独记录成绩，保留主线进度。
 

@@ -1,3 +1,4 @@
+import {chooseLamps,flameColor,fieldGL} from './transport38.js'
 import {gallerySpec,finishSurface} from './specular.js'
 import {echoes,reduce} from './echo.js'
 // Linear court lighting. See bake.py for atlas layout. No ray tracing at runtime.
@@ -7,9 +8,10 @@ const ctl=(value)=>({value})
 const positionCode='varying vec3 hallP;\n'
 const head=positionCode+`
 uniform float hallOn,hallDynamic,hallFinish;
-uniform vec4 hallKeyLamp[4];
-uniform vec3 hallHue[4];
+uniform vec4 hallKeyLamp[7];
+uniform vec3 hallHue[7];
 uniform sampler2D hallVolume;
+${fieldGL}
 vec4 dfSlice(vec2 f,float k){
  vec2 tile=vec2(mod(k,8.),floor(k*.125));
  vec2 ij=clamp(f*vec2(96.,168.),vec2(.5),vec2(95.5,167.5));
@@ -24,12 +26,12 @@ vec4 dfProbe(vec3 p){
 }
 `
 const floorHead=`
-uniform sampler2D hallDiffuse,hallDir,hallMineral,hallGlass;
+uniform sampler2D hallDiffuse,hallDir,hallMineral,hallGlass,hallStone38;
 uniform mat4 hallView;
 uniform vec4 hallFeet[4],hallSoles[4];
 uniform vec4 hallCast[2],hallWave[5];
 uniform vec3 hallCarry;
-uniform float hallMirror;
+uniform float hallMirror,storm38;
 vec2 randomCell(vec2 p){
  vec3 k=fract(p.xyx*vec3(.1031,.103,.0973));
  k+=dot(k,k.yzx+33.33);
@@ -49,12 +51,40 @@ vec4 hallStone(vec2 uv){
 const basaltIn=`
  vec4 vein=hallStone(hallP.xz*vec2(.614,-.614)+hallP.y*.12);
  vec4 pat=texture2D(hallMineral,hallP.xz*vec2(.161,-.192)+.24);
- float wet=smoothstep(.308,.536,pat.b*.77+vein.b*.23);
+ float inHall=step(6.,hallP.z);
+ vec2 slabSize=mix(vec2(1.4,16./14.),vec2(.96,15.8/18.),inHall);
+ vec2 unitPos=(hallP.xz+mix(vec2(8.4,10.),vec2(3.84,-6.),inHall))/slabSize;
+ vec2 gap38=(.5-abs(fract(unitPos)-.5))*slabSize;
+ float border38=min(gap38.x,gap38.y);
+ float footprint38=clamp(fwidth(border38),.001,.064);
+ float tile38=smoothstep(.012,.039+footprint38,border38);
+ float pocket38=randomCell(floor(unitPos)).y;
+ vec4 rain38=texture2D(hallMineral,hallP.xz*vec2(.094,.128)+vec2(.348,.491));
+ float lay38=.45*pat.b+.43*rain38.b+.12*vein.b+.038*(pocket38-.5);
+ float wet=smoothstep(.352,.472,lay38)*(.31+.69*tile38);
+ float water38=smoothstep(.413,.475,lay38+.012*(vein.a-.52))*tile38;
+ float lip38=4.*water38*(1.-water38)*tile38;
  float tone=clamp((vein.b-.424)*4.13+(pat.b-.42)*1.3,-.58,.67);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.07,.095),.45)*(.90+tone)*mix(1.15,.69,wet);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.07,.095),.45)*(.89+tone)*mix(1.29,.51,wet);
+ diffuseColor.rgb*=mix(.36,1.,tile38)*(.91+.15*pocket38);
+ diffuseColor.rgb+=vec3(.012,.013,.019)*lip38;
+ 
 `
 const basaltNormal=`
  vec2 tiny=(vein.rg-.465)*vec2(.92,-.92)+(pat.rg-.465)*vec2(.24,-.24);
+ tiny*=mix(1.27,.174,water38);
+ tiny+=vec2(rain38.r-.465,.465-rain38.g)*(.137+.39*lip38);
+ // Occasional drips under the eaves. The ring cannot reach an adjacent cell.
+ if(storm38>0.&&water38>.03&&abs(hallP.x)>1.23){
+    vec2 dropUv=hallP.xz*1.13;
+    vec2 keyDrop=floor(dropUv);
+    vec2 seed38=randomCell(keyDrop+vec2(43.,17.));
+    float ageDrop=fract(storm38*.32+seed38.x*11.);
+    vec2 toDrop=fract(dropUv)-(.32+.36*seed38);
+    float rd=length(toDrop),offset38=(rd-ageDrop*.735)*55.;
+    float front38=exp(-offset38*offset38*.13)*sin(offset38*1.61);
+    tiny+=water38*toDrop*(front38*.029*(1.-smoothstep(.072,.38,ageDrop))/max(.01,rd));
+ }
  // A local perturbation of the real reflected image, restricted to wet stone.
  if(hallDynamic>.5&&wet>.01){
    for(int k=0;k<5;k++){
@@ -69,12 +99,20 @@ const basaltNormal=`
    }
  }
  normal=normalize(normal+mat3(viewMatrix)*vec3(tiny.x,0.,tiny.y));
- roughnessFactor=clamp(.559-.278*wet+(vein.a-.516)*2.32,.241,.8);
+ roughnessFactor=clamp(.671-.27*wet-.248*water38+(vein.a-.516)*2.32,.13,.88);
 `
 const paving=`
  vec2 st=(hallP.xz+vec2(10.,12.))/vec2(20.,35.);
  vec4 rad=texture2D(hallDiffuse,st),bake=texture2D(hallDir,st);
  vec3 courtIrradiance=rad.rgb*rad.rgb*5.;
+ vec3 indirectFloor=vec3(0.);
+ if(fieldReady38>.5){
+    vec2 atlas=clamp(st,vec2(.0016),vec2(.9984))*vec2(.5,1.);
+    vec3 sd38=texture2D(hallStone38,atlas).rgb;
+    vec3 gi38=texture2D(hallStone38,atlas+vec2(.5,0.)).rgb;
+    courtIrradiance=sd38*sd38*5.;
+    indirectFloor=gi38*gi38*indirect38;
+ }
  vec3 nw=inverseTransformDirection(normal,viewMatrix);
  vec3 eye=normalize(cameraPosition-vec3(150.,0.,-4.)-hallP);
  vec2 tilt=bake.ba*2.-1.;
@@ -91,12 +129,16 @@ const paving=`
  float ember=max(0.,courtIrradiance.r-.47*courtIrradiance.b);
  vec3 bounce=(courtIrradiance*vec3(.98,.96,1.18)+vec3(2.74,1.253,.174)*ember*ember/(.92+ember))*detail;
  vec3 moon=keyOpen*vec3(.81,1.27,1.98)*bake.g*max(0.,dot(nw,key))*1.47;
- vec3 baked=diffuseColor.rgb*(bounce+moon+vec3(.041,.073,.109))*.81;
+ if(fieldReady38>.5){
+   bounce=detail*(courtIrradiance*vec3(1.21,1.13,1.04)+indirectFloor*vec3(3.07,3.34,3.44));
+ }
+ vec3 baked=diffuseColor.rgb*(bounce+moon*.92+vec3(.021,.039,.071))*.86;
  vec3 halfMoon=normalize(eye+key);
  float rim=pow(max(0.,dot(nw,halfMoon)),62.);
  baked+=keyOpen*rim*bake.g*vec3(.096,.154,.236)*(.26+wet);
  // Live specular highlights preserve the flash of a parry.
- vec3 live=reflectedLight.directSpecular*.34+reflectedLight.indirectSpecular*.18;
+ vec3 live=reflectedLight.directSpecular*.31+reflectedLight.indirectSpecular*.14;
+ live=live/(1.+live*.37);
  vec3 raw=outgoingLight;
  outgoingLight=mix(raw,baked+live+outgoingLight*.115,hallOn);
  float contact=0.;
@@ -117,19 +159,22 @@ const paving=`
     contact=max(contact,mix(foot.w*exp(-dot(q,q)*foot.z),weight,hallDynamic));
  }
  vec2 cq=hallP.xz-hallCarry.xy;
- outgoingLight+=vec3(.088,.037,.008)*hallCarry.z*exp(-1.66*dot(cq,cq));
- float gloss=pow(clamp(1.-dot(nw,eye),0.,1.),3.);
+ outgoingLight+=hallHue[0]*.151*hallCarry.z*exp(-1.12*dot(cq,cq));
+ float gloss=pow(clamp(1.-dot(nw,eye),0.,1.),4.);
+ float coat38=mix(.022,.062,wet)+(1.-.062)*gloss;
+ float polished38=tile38*(.055+.53*wet+.49*water38);
  if(hallMirror>0.){
     vec4 mp=hallView*vec4(hallP,1.);
     vec2 uv=mp.xy/max(mp.w,.01)*.5+.5;
     float edge=smoothstep(.0,.042,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
     uv+=tiny*mix(vec2(.081,.281),vec2(.041,.145),hallDynamic)*(.74+wet);
-    vec4 mirrorData=textureLod(hallGlass,uv,clamp(3.75-2.9*wet+tone*.43-.58*hallDynamic,.57,4.2));
+    vec4 mirrorData=textureLod(hallGlass,uv,clamp(5.9*roughnessFactor+.59*lip38+.16*abs(tone)-.71*water38,.18,4.42));
     float outline=(1.-mirrorData.a)*hallDynamic;
     vec3 spec=mirrorData.rgb;
     spec=mix(spec,spec*.75,smoothstep(.35,.93,spec.b));
-    float filterWeight=edge*smoothstep(.002,.2,mp.w)*(.04+.28*wet+.31*gloss);
-    outgoingLight*=1.-outline*(.26+.32*wet+.27*gloss);
+    float filterWeight=edge*smoothstep(.002,.2,mp.w)*(.039+polished38*(.274+.475*coat38));
+    outgoingLight*=1.-.33*coat38*water38;
+    outgoingLight*=1.-outline*tile38*(.16+.42*wet+.24*gloss);
     outgoingLight+=min(spec,vec3(2.2))*filterWeight*vec3(.84,.91,1.)*(1.+.54*outline);
  }
  outgoingLight*=(1.-.89*contact)*mix(1.,occ,hallOn)*(.78+.22*max(nw.y,0.));
@@ -149,7 +194,14 @@ const architecture=`
  vec3 glint=vec3(.23,.38,.67)*probed.g*.34;
  vec3 dyed=diffuseColor.rgb*(local+vec3(.27,.47,.79)*ambient+glint)*.62;
  vec3 flash=(local*vec3(.092,.085,.051)+vec3(.058,.086,.15)*ambient)*goldEdge;
- vec3 shade=outgoingLight*(.41+.16*probed.g)+dyed+flash;
+ vec3 gi=return38(hallP,nn)+lampPatch38(hallP,nn);
+ vec2 oath38=vec2(abs(hallP.x)-5.67,hallP.z-.86);
+ float brazier38=exp(-dot(oath38,oath38)*.44-abs(hallP.y-4.66)*1.46);
+ vec3 ember38=mix(vec3(.85,.365,.063),vec3(.975,.115,.023),step(0.,hallP.x));
+
+ vec3 shade=outgoingLight*(.315+.17*probed.g)+dyed*.83+flash*.78;
+ shade+=gi*(2.43*diffuseColor.rgb+.108)*(1.04-.28*goldEdge);
+ shade+=brazier38*ember38*(.078+.23*goldEdge+diffuseColor.rgb*.61);
  outgoingLight=mix(outgoingLight,shade*(.33+.67*probed.r),hallOn*nearScene*falloff);
 `
 const actors=`
@@ -157,6 +209,10 @@ const actors=`
  float goldHeat=room.a/(1.+.64*room.a);
  vec3 goldWash=vec3(1.,.331,.093)*goldHeat*diffuseColor.rgb;
  outgoingLight=mix(outgoingLight,outgoingLight*(.91+.12*room.g)+goldWash*.68,hallOn);
+ vec3 n38=inverseTransformDirection(normal,viewMatrix);
+ vec3 albedo38=sqrt(clamp(diffuseColor.rgb,.003,1.));
+ vec3 back38=return38(hallP,n38)*(.82-.29*n38.y)+lampPatch38(hallP,n38);
+ outgoingLight+=back38*(.058+.74*albedo38);
  if(hallDynamic>.5){
     vec3 dN=inverseTransformDirection(normal,viewMatrix);
     vec3 dEye=normalize(cameraPosition-hallP-vec3(150.,0.,-4.));
@@ -165,13 +221,14 @@ const actors=`
     float up35=max(0.,dot(dN,normalize(vec3(-.55,.61,-.97))));
     vec3 spectral=vec3(.24,.43,.66)*(.22+.78*room.b)*(.12+up35*1.46)*rim35;
     vec3 lit35=vec3(0.);
-    for(int j=0;j<4;j++){
+    for(int j=0;j<7;j++){
+       if(hallKeyLamp[j].w<=.00001)continue;
        vec3 delta=hallKeyLamp[j].xyz-hallP;
        float atten=hallKeyLamp[j].w/(.59+dot(delta,delta));
        vec3 ll=normalize(delta);
        float facing=clamp((dot(dN,ll)+.23)*.84,0.,1.);
        float hl=pow(max(0.,dot(dN,normalize(ll+dEye))),35.);
-       lit35+=hallHue[j]*atten*(facing*(.20+.53*rim35)+.37*hl);
+       lit35+=hallHue[j]*atten*(facing*(.22+.49*rim35)+.42*hl)*(j==0?1.45:1.);
     }
     vec3 tint35=sqrt(clamp(diffuseColor.rgb,.003,1.));
     float conf=mix(.70,.34+.57*room.r,hallOn);
@@ -194,7 +251,7 @@ function bind(material,type,uniforms){
        s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+basaltIn)
            .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+basaltNormal)
     }else if(type==='cast'){body=actors;common='#define DF_COURT37\n'+common}
-    else if(type==='drape')body=architecture.replace('diffuseColor.rgb*(local+', 'diffuseColor.rgb*(.38*local+').replace('vec3 shade=outgoingLight*(.41+.16*probed.g)+dyed+flash;','vec3 shade=outgoingLight*(.37+.15*probed.g)+dyed*.75+flash*.7;')
+    else if(type==='drape')body=architecture.replace('diffuseColor.rgb*(local+', 'diffuseColor.rgb*(.38*local+').replace('dyed*.83+flash*.78','dyed*.61+flash*.48')
     else if(type!=='drape'){
        common+=rough
        s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`
@@ -203,7 +260,13 @@ function bind(material,type,uniforms){
           vec2 archUv=(gn.y>.71?hallP.xz:gn.x>gn.z?hallP.zy:hallP.xy);
           vec4 archGrain=texture2D(hallMineral,archUv*vec2(.92,.68));
           float pit=clamp(4.64*(archGrain.b-.43),-.49,.56);
-          roughnessFactor=clamp(roughnessFactor+pit*.318,.24,.91);
+          vec4 trail38=texture2D(hallMineral,archUv*vec2(.564,.088)+.83);
+          float age38=(1.-smoothstep(3.21,4.83,hallP.y))*(1.-gn.y);
+          float oxide38=smoothstep(.421,.536,trail38.b*.55+.45*archGrain.b);
+          float rivet38=smoothstep(.027,.14,diffuseColor.r-diffuseColor.b);
+          diffuseColor.rgb*=1.-.47*age38*(.43+.57*oxide38);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.082,.086),.48*oxide38*age38*rivet38);
+          roughnessFactor=clamp(roughnessFactor+pit*.28+age38*.061,.24,.91);
           normal=normalize(normal+vec3(archGrain.rg-.466,0.)*(.34+hallFinish*.47));
           diffuseColor.rgb*=.93+pit*.64;`)
     }
@@ -271,11 +334,12 @@ function reflection(root,geo,u){
  render(renderer,camera,active){
     if(!active){u.hallMirror.value=0;return}
     echo.update(!!u.hallDynamic.value)
-    const w=592,h=Math.max(144,Math.min(512,Math.round(w/camera.aspect)))
+    const cap=renderer.domElement.width
+    const w=cap>=1680?960:cap>=1100?768:512,h=Math.max(144,Math.min(900,Math.round(w/camera.aspect)))
     if(!target){
        target=new Target(w,h,{depthBuffer:true,type:renderer.extensions.has('EXT_color_buffer_float')?1016:1009,generateMipmaps:true,minFilter:1008})
        target.texture.name='绸廊 · 镜面';u.hallGlass.value=target.texture
-    }else if(target.height!==h)target.setSize(w,h)
+    }else if(target.width!==w||target.height!==h)target.setSize(w,h)
     camera.getWorldDirection(look);look.y*=-1
     up.set(0,1,0).applyQuaternion(camera.quaternion);up.y*=-1;cam.up.copy(up)
     cam.position.copy(camera.position).sub(root.position);cam.position.y=2*H-cam.position.y
@@ -289,12 +353,13 @@ function reflection(root,geo,u){
 }
 export function illumination(scene,root,geo,scan,high,reset){
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
- const u={hallEnv:ctl(null),ready36:ctl(0),hallFinish:ctl(1),hallDynamic:ctl(1),hallKeyLamp:ctl(Array.from({length:4},()=>new V4(0,0,0,0))),hallHue:ctl(Array.from({length:4},()=>new V())),hallSoles:ctl(Array.from({length:4},()=>new V4(0,0,0,0))),hallOn:ctl(0),hallVolume:ctl(null),hallDir:ctl(null),hallDiffuse:ctl(null),hallMineral:ctl(scan),
-   hallMirror:ctl(0),hallView:ctl(new Matrix()),hallGlass:ctl(null),
+ const select=chooseLamps(root.userData.emitters,X,Z,H)
+ const u={hallField38:ctl(null),hallStone38:ctl(null),fieldReady38:ctl(0),indirect38:ctl(1),manualEV:ctl(0),hallEnv:ctl(null),ready36:ctl(0),hallFinish:ctl(1),hallDynamic:ctl(1),hallKeyLamp:ctl(Array.from({length:7},()=>new V4(0,0,0,0))),hallHue:ctl(Array.from({length:7},()=>new V())),hallSoles:ctl(Array.from({length:4},()=>new V4(0,0,0,0))),hallOn:ctl(0),hallVolume:ctl(null),hallDir:ctl(null),hallDiffuse:ctl(null),hallMineral:ctl(scan),
+   hallMirror:ctl(0),storm38:ctl(0),hallView:ctl(new Matrix()),hallGlass:ctl(null),
    hallWave:ctl(Array.from({length:5},()=>new V4(0,0,0,0))),
    hallFeet:ctl(Array.from({length:4},()=>new V4(0,0,0,0))),
    hallCast:ctl([new V4(0,0,.7,0),new V4(0,0,1.46,0)]),hallCarry:ctl(new V())}
- const film=scene.silkFinish={on:u.hallFinish,light:u.hallVolume,baked:u.hallOn,focus:0}
+ const film=scene.silkFinish={manual:u.manualEV,on:u.hallFinish,light:u.hallVolume,baked:u.hallOn,focus:0}
  const gear=new WeakSet(),maps=[],step=new V()
  const floor=geo[0].material
  floor.onBeforeCompile=()=>{};floor.customProgramCacheKey=()=>'volcanic-tile'
@@ -338,7 +403,8 @@ export function illumination(scene,root,geo,scan,high,reset){
    // Alpha is data (sky, direction or intensity). Never premultiply or sRGB decode it.
    const pic=await createImageBitmap(await resp.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'})
    if(dead){pic.close();return}
-   const t=new Texture(pic);t.flipY=false;t.colorSpace='';t.generateMipmaps=k!=='hallVolume'&&k!=='hallEnv';t.minFilter=t.generateMipmaps?1008:1006
+   const t=new Texture(pic);t.flipY=false;t.colorSpace='';t.generateMipmaps=k!=='hallVolume'&&k!=='hallEnv'&&k!=='hallField38';t.minFilter=t.generateMipmaps?1008:1006
+   if(k==='hallStone38'&&(pic.width!==1280||pic.height!==1120)||k==='hallField38'&&(pic.width!==512||pic.height!==560)){pic.close();throw Error('Atlas dimensions')}
    t.anisotropy=t.generateMipmaps?4:1;t.needsUpdate=true;maps.push(t);u[k].value=t
  }
  const mapsReady=root.userData.exportOnly?Promise.resolve():Promise.all([load('hallDiffuse','radiance'),load('hallDir','direction'),load('hallVolume','probes')])
@@ -346,12 +412,19 @@ export function illumination(scene,root,geo,scan,high,reset){
  const envReady=root.userData.exportOnly?Promise.resolve():load('hallEnv','specular')
    .then(()=>{if(!dead){u.ready36.value=1;reset()}})
    .catch(e=>{if(!dead)console.warn('绸廊环境反射图缺失，继续使用基础光照',e)})
- const ready=Promise.all([mapsReady,envReady])
+ const transport=root.userData.exportOnly?Promise.resolve():Promise.all([
+   load('hallStone38','stone38'),load('hallField38','field38')
+ ]).then(()=>{if(!dead){u.fieldReady38.value=1;reset()}})
+   .catch(e=>{if(!dead)console.warn('已回退至原有光照图',e)})
+ const ready=Promise.all([mapsReady,envReady,transport])
+ function bounce(){u.indirect38.value=1-u.indirect38.value;reset()}
+ function meter(){u.manualEV.value=1-u.manualEV.value;reset()}
  let clock=-1,serial=-1,impact=0,plants=0
  const stance=[false,false,false,false]
- const status=()=>({finish:!!u.hallFinish.value,focus:film.focus,enabled:!!u.hallOn.value,loaded,error:err,textures:maps.length-u.ready36.value,specular:!!u.ready36.value,dynamic:!!u.hallDynamic.value,plants,echo:mirror?.stats(),mirror:mirror?.frames||0})
+ const status=()=>({transport:!!u.fieldReady38.value,indirect:!!u.indirect38.value,manual:!!u.manualEV.value,
+    color:u.hallHue.value[0].toArray(),finish:!!u.hallFinish.value,focus:film.focus,enabled:!!u.hallOn.value,loaded,error:err,textures:maps.length-u.ready36.value,specular:!!u.ready36.value,dynamic:!!u.hallDynamic.value,plants,echo:mirror?.stats(),mirror:mirror?.frames||0})
  function tick(game,t,cam,cast){
-    mirror?.set(cast)
+    mirror?.set(cast);u.storm38.value=high?t:0
     const hero=game.players[0],distance=Math.hypot(cam.position.x-hero.x,cam.position.z-hero.z)
     const portrait=game.silk.onLens||location.pathname.endsWith('/_review')
     film.focus=portrait&&!game.silk.active&&distance<3.12&&cam.fov<44?Math.max(1.,distance-.054):0
@@ -364,29 +437,14 @@ export function illumination(scene,root,geo,scan,high,reset){
        u.hallWave.value[4].set(p.x-X,p.z-Z,0,1.44)
     }
     impact=d.impact
-    let used=0
-    // Fixed lights are selected by power at chest height. Deduplicate overlapping selections.
-    const lamps=root.userData.emitters
-    for(let it=1;it<4;it++){
-       let which=null,score=.022
-       for(const l of lamps){
-          let seen=false
-          for(let j=1;j<=used;j++)if(u.hallKeyLamp.value[j].x===l[0]&&u.hallKeyLamp.value[j].z===l[2])seen=true
-          if(seen)continue
-          let energy=0
-          for(const {node,a}of cast){
-             if(!node.root.visible||a.hp<=0||a.type&&!a.halo)continue
-             const dist=(a.x-X-l[0])**2+(a.z-Z-l[2])**2+(H+(a.type?1.98:1.27)-l[1])**2
-             if(dist<l[5]*l[5])energy+=l[3]/(.65+dist)
-          }
-          if(energy>score){score=energy;which=l}
-       }
-       if(!which)break
-       used++
-       u.hallKeyLamp.value[it].set(which[0],which[1],which[2],which[3]*.89)
-       u.hallHue.value[it].set(which[6],which[7],which[8])
+    const lamps=root.userData.emitters,{ids,weight}=select(cast)
+    for(let j=0;j<6;j++){
+      const l=lamps[ids[j]],a=u.hallKeyLamp.value[j+1]
+      if(l&&weight[j]>0){
+        a.set(l[0],l[1],l[2],l[3]*.89*weight[j])
+        u.hallHue.value[j+1].set(l[6],l[7],l[8])
+      }else a.w=0
     }
-    for(let j=used+1;j<4;j++)u.hallKeyLamp.value[j].w=0
     for(const a of u.hallFeet.value)a.w=0
     for(const a of u.hallSoles.value)a.w=0
     for(const a of u.hallCast.value)a.w=0
@@ -422,12 +480,12 @@ export function illumination(scene,root,geo,scan,high,reset){
        }
     }
     const a=root.getObjectByName('命灯').position
-    carry.position.set(a.x,a.y,a.z);carry.color.setHex(game.silk.light<29?0xff4321:0xff994f);carry.intensity=(.772+.087*Math.sin(14.31*t))*(.44+.0056*game.silk.light)
+    carry.position.set(a.x,a.y,a.z);const hue=flameColor(game.silk.light);carry.color.setRGB(...hue);carry.intensity=(.772+.087*Math.sin(14.31*t))*(.44+.0056*game.silk.light)
     u.hallCarry.value.set(a.x,a.z,carry.intensity)
     u.hallKeyLamp.value[0].set(a.x,a.y,a.z,carry.intensity*.31)
-    u.hallHue.value[0].set(1.,.374,.084)
+    u.hallHue.value[0].set(...hue)
  }
- const api={ready,toggle,detail,finish,status,tick,mirror:(r,c,on)=>mirror?.render(r,c,on!==false),
+ const api={ready,toggle,detail,finish,status,tick,bounce,meter,mirror:(r,c,on)=>mirror?.render(r,c,on!==false),
     dispose(){dead=true;if(scene.silkFinish===film)delete scene.silkFinish;abort.abort();clearTimeout(timer);toast?.remove();window.removeEventListener('keydown',key)
        mirror?.dispose();for(const g of simplified)g.dispose();for(const m of maps){m.dispose();m.image.close()}
        if(window.silkLight===api)delete window.silkLight

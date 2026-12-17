@@ -4,10 +4,12 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const cuts=[0,231,436,753,871,1118]
 export function playback(level,view,bar,clock){
  const d=level.silk
+ let cue=null
  let frame=0,bucket=0,muted=true,cut=-1,playing=false
  const size=tape.length
  bar.max=size
  function apply(end,seek){
+   if(seek&&end!==frame+1)view.clearContact?.()
    if(end<frame){
       d.restart();frame=0;cut=-1
    }
@@ -34,7 +36,7 @@ export function playback(level,view,bar,clock){
    }
    // Local coordinates relative to the line between the two actors.
    const [far,x,y,ay,zoom]=cut===1?[4.91,2.47-f,5.14,4.68,55]:
-     cut===2?[2.1+f,-4.68+.32*f,4.51+.66*f,4.62,49]:
+     cut===2?[4.36+.46*f,-3.56+.3*f,5.37+.38*f,4.61,46]:
      cut===3?[5.1+f,2.65-.64*f,4.72+.58*f,4.99,55]:
      cut===4?[4.7-.7*f,2.52+f,5.47,4.73,54]:
      [2.79+f,-4.21-f,4.53+.65*f,4.61,51]
@@ -44,8 +46,9 @@ export function playback(level,view,bar,clock){
  return {
     get active(){return playing},
     get finished(){return frame>=size||!!d.result},
-    emit(e){if(playing&&!muted&&!['toast','save'].includes(e.type))view.emit(e)},
-    start(){playing=true;d.restart();frame=bucket=0;cut=-1;apply(0,true)},
+    setCue(fn){cue=fn},
+    emit(e){if(playing&&!muted&&e.type==='hit')cue?.(e);if(playing&&!muted&&!['toast','save'].includes(e.type))view.emit(e)},
+    start(){view.clearContact?.();playing=true;d.restart();frame=bucket=0;cut=-1;apply(0,true)},
     stop(){if(playing){playing=false;d.restart();frame=bucket=0}},
     seek(t){bucket=0;return apply(clamp(Math.round(t),0,size),true)},
     advance(dt){

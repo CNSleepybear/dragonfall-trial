@@ -33,6 +33,19 @@ export function pose33(node,a,dt,time,game){
  const w=sample(clip.weight,beat)*power
  const follow=sample(clip.load,beat-4)*power
  const recoil=st==='dead'||st==='unfurl'?0:max(0,a.hitForce||0)*sin(22*(a.reactionAge??2))*exp(-7*(a.reactionAge??2))
+ // A short torsion pulse leads the neck and the free edge of the wings.
+ const elapsed=a.reactionAge??2,factor=min(1.24,max(0,a.hitForce||0))
+ const drive=(delay,rate)=>{
+   const t=max(0,elapsed-delay)
+   return elapsed<.48&&st!=='unfurl'&&st!=='dead'?factor*sin(t*rate)*exp(-11.7*t):0
+ }
+ const side39=a.hitSide||sign
+ const snap=drive(0,33),after=drive(.027,26),follow39=drive(.064,23)
+ c.rotation.y+=side39*(.294*snap-.114*after)
+ c.rotation.x-=.255*snap-.029*after
+ c.rotation.z+=side39*.115*after
+ r.rotation.x+=.171*snap-.239*after
+ r.rotation.y-=side39*(.198*snap-.115*follow39)
  const coil=load*sign*(delay?.36:sun?.13:.41)
  c.rotation.y+=coil-.17*recoil
  c.rotation.x+=load*(sun?.32:.11)-w*.226+.31*arch-.123*bend+.245*recoil
@@ -50,7 +63,7 @@ export function pose33(node,a,dt,time,game){
      const wingbeat=sin(time*(2.4+open*1.37)+s*.29)
      wing.rotation.z+=s*(-.626+.806*open+.24*load-.104*bend+.059*wingbeat)
      wing.rotation.y+=s*(.37*(1-open)+.22*follow+.05*recoil)
-     wing.rotation.x+=.18*load+.12*arch
+     wing.rotation.x+=.18*load+.12*arch+.174*follow39+s*side39*.1*after
    }
  }
  if(boss){
