@@ -86,7 +86,7 @@ function adapt(material,tag,uniforms,change){
 export function makeSurfaces(scene,high){
   if(!high)return {ready:Promise.resolve(),update(){},dispose(){}};
   let dead=false;
-  const maps=[],texLoader=new TextureLoader(),soles=Array.from({length:4},()=>new Vector4(0,0,0,0));
+  const valleyStone={value:null},maps=[],texLoader=new TextureLoader(),soles=Array.from({length:4},()=>new Vector4(0,0,0,0));
   const dir=[new Vector2(0,1),new Vector2(0,1)],step=new Vector3();
   async function data(name,repeat){
     const t=await texLoader.loadAsync(new URL(name+'.png',import.meta.url).href);
@@ -100,6 +100,7 @@ export function makeSurfaces(scene,high){
     const maps=await Promise.allSettled([data('rock_01',true),data('mossy_rock',true),data('ferry',false)]);
     if(dead)return;
     const [stone,masonry,light]=maps.map(x=>x.value);
+    valleyStone.value=masonry??stone??null;
     const visited=new Set();
     scene.traverse(node=>{
       const m=node.material;
@@ -128,7 +129,7 @@ export function makeSurfaces(scene,high){
     });
   }
   return {
-    ready:install(),
+    ready:install(),valleyStone,soles,
     update(actors,wild){
       for(const s of soles)s.w=0;
       for(const {a,node} of actors){

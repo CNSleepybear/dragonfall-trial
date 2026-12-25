@@ -1,0 +1,292 @@
+[
+  {
+    "name": "st_idle",
+    "label": "标准待机",
+    "group": "gaits",
+    "strideKey": "Idle",
+    "kind": "gait",
+    "loop": true,
+    "duration": 2.416666666666666,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_walk",
+    "label": "标准步行",
+    "group": "gaits",
+    "strideKey": "Walk",
+    "kind": "gait",
+    "loop": true,
+    "duration": 1.3333333333333341,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_run",
+    "label": "标准奔跑",
+    "group": "gaits",
+    "strideKey": "Run",
+    "kind": "gait",
+    "loop": true,
+    "duration": 0.6458333333333331,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_sprint",
+    "label": "疾速冲刺",
+    "group": "gaits",
+    "strideKey": "Sprint",
+    "kind": "gait",
+    "loop": true,
+    "duration": 0.5625000000000001,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_jump",
+    "label": "标准跳跃",
+    "group": "jumpCrouch",
+    "strideKey": "Jump",
+    "kind": "gait",
+    "loop": true,
+    "duration": 1.458333333333335,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_crouchDown",
+    "label": "下蹲",
+    "group": "jumpCrouch",
+    "strideKey": "CrouchDown",
+    "kind": "crouchDown",
+    "loop": false,
+    "duration": 0.62,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_crouchIdle",
+    "label": "蹲姿待机",
+    "group": "jumpCrouch",
+    "strideKey": "CrouchIdle",
+    "kind": "crouchIdle",
+    "loop": true,
+    "duration": 2.6268116805864414,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_crouchWalk",
+    "label": "蹲姿行走",
+    "group": "jumpCrouch",
+    "strideKey": "CrouchWalk",
+    "kind": "crouchWalk",
+    "loop": true,
+    "duration": 1.449275405510612,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_standUp",
+    "label": "起身",
+    "group": "jumpCrouch",
+    "strideKey": "StandUp",
+    "kind": "standUp",
+    "loop": false,
+    "duration": 0.7,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_l45",
+    "label": "左转45°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 0.6477698930976957,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_r45",
+    "label": "右转45°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 0.6477698930976957,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_l90",
+    "label": "左转90°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 0.8645397861953914,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_r90",
+    "label": "右转90°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 0.8645397861953914,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_l180",
+    "label": "左转180°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 1.298079572390783,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_turn_r180",
+    "label": "右转180°",
+    "group": "footwork",
+    "strideKey": "TurnInPlace",
+    "kind": "turn",
+    "loop": false,
+    "duration": 1.298079572390783,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_sidestep_L",
+    "label": "侧移·左",
+    "group": "footwork",
+    "strideKey": "Sidestep",
+    "kind": "sidestep",
+    "loop": false,
+    "duration": 0.8970800000000001,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_sidestep_R",
+    "label": "侧移·右",
+    "group": "footwork",
+    "strideKey": "Sidestep",
+    "kind": "sidestep",
+    "loop": false,
+    "duration": 0.8970800000000001,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_backstep_L",
+    "label": "后撤·左",
+    "group": "footwork",
+    "strideKey": "Backstep",
+    "kind": "backstep",
+    "loop": false,
+    "duration": 0.93336,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_backstep_R",
+    "label": "后撤·右",
+    "group": "footwork",
+    "strideKey": "Backstep",
+    "kind": "backstep",
+    "loop": false,
+    "duration": 0.93336,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_vault_L",
+    "label": "翻越·左",
+    "group": "traverse",
+    "strideKey": "Vault",
+    "kind": "vault",
+    "loop": false,
+    "duration": 1.393,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_vault_R",
+    "label": "翻越·右",
+    "group": "traverse",
+    "strideKey": "Vault",
+    "kind": "vault",
+    "loop": false,
+    "duration": 1.393,
+    "platform_dy": 0
+  },
+  {
+    "name": "st_climb_L",
+    "label": "攀爬·左",
+    "group": "traverse",
+    "strideKey": "Climb",
+    "kind": "climb",
+    "loop": false,
+    "duration": 1.8354,
+    "platform_dy": 0.86
+  },
+  {
+    "name": "st_climb_R",
+    "label": "攀爬·右",
+    "group": "traverse",
+    "strideKey": "Climb",
+    "kind": "climb",
+    "loop": false,
+    "duration": 1.8354,
+    "platform_dy": 0.86
+  },
+  {
+    "name": "st_stepUp_L",
+    "label": "上台阶·左",
+    "group": "traverse",
+    "strideKey": "StepUp",
+    "kind": "stepUp",
+    "loop": false,
+    "duration": 1.0133,
+    "platform_dy": 0.34
+  },
+  {
+    "name": "st_stepUp_R",
+    "label": "上台阶·右",
+    "group": "traverse",
+    "strideKey": "StepUp",
+    "kind": "stepUp",
+    "loop": false,
+    "duration": 1.0133,
+    "platform_dy": 0.34
+  },
+  {
+    "name": "st_stepDown_L",
+    "label": "下台阶·左",
+    "group": "traverse",
+    "strideKey": "StepDown",
+    "kind": "stepDown",
+    "loop": false,
+    "duration": 1.0013,
+    "platform_dy": -0.34
+  },
+  {
+    "name": "st_stepDown_R",
+    "label": "下台阶·右",
+    "group": "traverse",
+    "strideKey": "StepDown",
+    "kind": "stepDown",
+    "loop": false,
+    "duration": 1.0013,
+    "platform_dy": -0.34
+  },
+  {
+    "name": "st_drop_L",
+    "label": "边缘下落·左",
+    "group": "traverse",
+    "strideKey": "Drop",
+    "kind": "drop",
+    "loop": false,
+    "duration": 1.1192,
+    "platform_dy": -0.84
+  },
+  {
+    "name": "st_drop_R",
+    "label": "边缘下落·右",
+    "group": "traverse",
+    "strideKey": "Drop",
+    "kind": "drop",
+    "loop": false,
+    "duration": 1.1192,
+    "platform_dy": -0.84
+  }
+]

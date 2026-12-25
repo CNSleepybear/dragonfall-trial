@@ -1,0 +1,33 @@
+{
+  "name": "dragonfall-trial-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local preview and motion verification for Dragonfall Trial",
+  "scripts": {
+    "dev": "node server.cjs",
+    "start": "node server.cjs",
+    "test": "node tests/rig.mjs && node tests/face.mjs && node tests/vitality.mjs && node tests/sword.mjs && node tests/ik.mjs && node tests/vale.mjs && node tests/duel.mjs && node tests/silver.mjs && node tests/silver-actions.mjs",
+    "test:silver-actions": "node tests/silver-actions.mjs && node tests/silver-actions-browser.mjs",
+    "capture:motion": "node tools/motion-compare.mjs",
+    "compose:motion": "python tools/compose-motion.py",
+    "compare:motion": "npm run capture:motion && npm run compose:motion",
+    "compare:face": "node tools/face-capture.mjs --label=after && node tools/cast-capture.mjs && python tools/compose-face.py",
+    "compare:profile": "node tools/face-capture.mjs --label=profile-after && python tools/compose-profile.py",
+    "compare:cast": "node tools/cast-profile.mjs --label=cast-after && python tools/compose-cast-profile.py",
+    "compare:combat": "node tools/combat-expression.mjs --label=combat && python tools/compose-combat.py",
+    "compare:critical": "node tools/critical-expression.mjs --label=critical && python tools/compose-critical.py",
+    "compare:expressions": "npm run compare:combat && npm run compare:critical",
+    "verify:main": "node tools/main-motion.mjs",
+    "check:contact": "node tools/contact-check.mjs",
+    "check:ik": "node tools/ik-check.mjs",
+    "test:silver-browser": "node tests/silver-browser.mjs",
+    "test:main-silver": "node tests/main-silver-browser.mjs",
+    "test:main-silver-extra": "node tests/silver-extra-modes.mjs",
+    "test:coverflow": "node tests/coverflow-browser.mjs",
+    "rebake:combat": "node tools/build_ual2_actions.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

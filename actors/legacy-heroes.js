@@ -1,0 +1,3 @@
+// Original four companions (now NPCs in city scenes; used by the legacy cast archive).
+export const LEGACY_HEROES = [{name:"绫夜",title:"逐星使",skill:"星返",desc:"双刃连斩三次，起手瞬间免伤。",color:"#f6bbdc",hp:110,sta:115,cd:8,damage:30,tempo:.84},{name:"白凛",title:"霜歌者",skill:"雪寂",desc:"向前放出霜潮，冻结路径上的敌人。",color:"#96daff",hp:105,sta:105,cd:9,damage:33,tempo:.95},{name:"烬羽",title:"焚花令",skill:"天烬",desc:"重击震裂地面，重创周围敌人的韧性。",color:"#ff9668",hp:138,sta:96,cd:11,damage:44,tempo:1.13},{name:"沧衡",title:"听潮客",skill:"回澜",desc:"击退近身敌人，为同伴和自己恢复生命。弹反时间更长。",color:"#76e7ce",hp:128,sta:110,cd:12,damage:34,tempo:1}]
+export const HERO_INDEX_TO_GIRL_ID = [1, 2, 3, 5, 4]

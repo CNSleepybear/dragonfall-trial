@@ -63,7 +63,7 @@ export function flyaways(id,head,skin,switch37){
     }`})
  mat.forceSinglePass=true
  const m=new Mesh(geo,mat)
- m.name='发梢 · 散丝';m.renderOrder=1;head.add(m)
+ m.name='发梢 · 散丝';m.renderOrder=1;m.visible=false;head.add(m)
  let dx=0,dz=0
  return {tick(dt,clock,a,go,speed,spin){
     const active=['heavy','light','dodge','skill'].includes(a.state)?Math.sin(Math.PI*(a.phase||0))**2:0

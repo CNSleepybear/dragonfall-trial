@@ -1,6 +1,6 @@
 import {X,Z,best,medal,limit} from './dock.js'
-const classes=['双影快步','轻身凝霜','沉肩蓄势','沉稳架势']
-const labels=['绫夜','白凛','烬羽','沧衡']
+const classes=['时计速斩','紫晶霜潮','蔷薇破韧','月华圣杖','齿轮风暴']
+const labels=['薇尔拉','露克丝','赤璃','月眠','青栀']
 const clock=s=>Math.ceil(s*10)/10
 const routes='<div class="hRoutes"><div><b>西　吊桥</b>循金灯过桥，途中有巡守</div><div><b>东　水闸</b>青灯旁开闸，水落时穿渠</div></div>'
 export function menu(panel,btn,cast){

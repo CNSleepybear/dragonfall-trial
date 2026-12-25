@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>白银图鉴 · SILVER CODEX | 龙城 · 逆月</title>
+<meta name="theme-color" content="#0d1224">
+<link rel="icon" href="art/crest.svg">
+<link rel="stylesheet" href="silver/codex.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="art/crest.svg" alt="">
+    <div>
+      <h1>白银图鉴 <small>SILVER CODEX</small></h1>
+      <p>星门少女档案 × 60 骨骼动作（41 标准 + 9 剑术 + 10 Ajian） · 龙城 · 逆月</p>
+    </div>
+    <span id="title-badge" class="master-badge" hidden>✦ 星辉传说 · 全动作收录</span>
+  </div>
+  <div class="progress-cluster">
+    <div class="prog-pill"><span>角色印章</span><b id="prog-chars">0 / 5</b></div>
+    <div class="prog-pill"><span>动作点亮</span><b id="prog-clips">0 / 41</b></div>
+    <div class="prog-bar" title="图鉴总收录进度"><i id="prog-fill"></i></div>
+  </div>
+  <nav class="top-nav">
+    <a class="nav-play" href="./silver-play.html">⚔ 星门试炼</a>
+    <a href="./cast.html">同行者图鉴</a>
+    <a href="./index.html">主游戏</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- Left roster rail -->
+  <aside class="left-rail">
+    <div class="rail-title"><span>星门角色</span><small>← → 切换</small></div>
+    <div id="char-list" class="char-list"></div>
+    <div class="lineup-box">
+      <button id="btn-lineup" class="wide-btn">✦ 全员同框合影</button>
+      <button id="btn-roundtable" class="wide-btn subtle" title="集齐 5 枚角色印章后解锁特别编舞">❖ 圆桌礼特别编舞 <small id="rt-lock">(0/5)</small></button>
+      <p class="rail-tip">点角色名查看档案；动作图鉴中每试演一个动作即可点亮一枚收藏金点。收录记录保存在本机。</p>
+      <button id="btn-reset-save" class="text-btn">重置图鉴收录记录</button>
+    </div>
+  </aside>
+
+  <!-- Center 3D stage -->
+  <section class="center-stage">
+    <div class="stage-frame" id="stage-frame">
+      <canvas id="codex-canvas"></canvas>
+      <div id="stage-loading" class="stage-loading" hidden>
+        <div class="spin-ring"></div><p>正在唤醒角色模型与蒙皮 …</p>
+      </div>
+      <div id="stage-top-left" class="stage-badges">
+        <span class="tag gold">NPR 二次元渲染</span>
+        <span class="tag" id="badge-bones">— 骨</span>
+        <span class="tag" id="badge-fingers">三节指链 ×5</span>
+      </div>
+      <div class="camera-bar" id="camera-bar">
+        <button data-cam="face">脸部特写</button>
+        <button data-cam="bust">近景</button>
+        <button data-cam="front" class="active">全身正面</button>
+        <button data-cam="threeq">3/4 侧</button>
+        <button data-cam="side">侧面</button>
+        <button data-cam="back">背面</button>
+        <button data-cam="hand">右手特写</button>
+        <button data-cam="auto" id="btn-auto-cam">自动环绕</button>
+      </div>
+      <div id="compare-overlay" class="compare-overlay" hidden>
+        <img id="compare-img" src="" alt="原画对比">
+        <span class="cmp-label left">原画设定</span>
+        <span class="cmp-label right">实时 3D</span>
+        <div id="compare-handle" class="compare-handle"></div>
+      </div>
+      <div class="stage-caption">
+        <b id="cap-char">—</b>
+        <span class="sep">·</span>
+        <span id="cap-clip">—</span>
+        <span id="cap-mode" class="cap-mode">循环</span>
+        <span class="cap-hint">拖动环绕 · 滚轮缩放 · 右键平移</span>
+      </div>
+    </div>
+
+    <div class="playback panel-line">
+      <button id="btn-play-pause" class="pb-btn primary" title="空格">⏸ 暂停</button>
+      <button id="btn-quarter" class="pb-btn" title="四分之一慢速">¼ 倍速</button>
+      <button id="btn-step" class="pb-btn" title="暂停并前进 1/60 秒">单帧</button>
+      <div class="scrub-wrap">
+        <input id="scrub" type="range" min="0" max="1" step="0.002" value="0">
+      </div>
+      <span id="time-text" class="time-text">0.0 / 0.0s</span>
+      <button id="btn-autoidle" class="pb-btn toggle" title="一次性动作演完后自动回到待机">自动回待机：关</button>
+      <button id="btn-photo" class="pb-btn" title="导出带角色署名的当前画面 PNG 壁纸">📷 壁纸</button>
+      <label class="chk"><input type="checkbox" id="chk-weapon" checked> 佩武器</label>
+    </div>
+  </section>
+
+  <!-- Right detail & codex panel -->
+  <aside class="right-panel">
+    <div class="char-head">
+      <div>
+        <h2 id="r-name">—</h2>
+        <p id="r-title" class="r-title">—</p>
+      </div>
+      <div id="r-swatches" class="r-swatches"></div>
+    </div>
+    <div class="tab-bar" id="tab-bar" role="tablist">
+      <button data-tab="lore" class="active">角色档案</button>
+      <button data-tab="actions">动作图鉴 <span id="tab-cnt">41</span></button>
+      <button data-tab="art">原画对比</button>
+      <button data-tab="npr">NPR 工坊</button>
+    </div>
+    <div id="panel-lore" class="tab-page"></div>
+    <div id="panel-actions" class="tab-page" hidden></div>
+    <div id="panel-art" class="tab-page" hidden></div>
+    <div id="panel-npr" class="tab-page" hidden></div>
+  </aside>
+</main>
+
+<script type="module" src="./silver/codex.js"></script>
+</body>
+</html>

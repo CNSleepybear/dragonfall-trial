@@ -1,0 +1,77 @@
+{
+  "target": {
+    "x": 334.67390625,
+    "y": 385.39955357142856
+  },
+  "tapped": {
+    "active": false,
+    "region": "head",
+    "press": 0,
+    "hold": 0,
+    "pat": 0,
+    "poke": 0.35,
+    "afterglow": 0,
+    "taps": 1,
+    "holds": 0,
+    "pats": 0,
+    "breath": 0.99,
+    "busy": true
+  },
+  "holding": {
+    "active": true,
+    "region": "head",
+    "press": 1,
+    "hold": 0.98,
+    "pat": 0,
+    "poke": 0.01,
+    "afterglow": 0,
+    "taps": 1,
+    "holds": 0,
+    "pats": 0,
+    "breath": 0.01,
+    "busy": true
+  },
+  "held": {
+    "active": false,
+    "region": "head",
+    "press": 1,
+    "hold": 1,
+    "pat": 0,
+    "poke": 0,
+    "afterglow": 0.55,
+    "taps": 1,
+    "holds": 1,
+    "pats": 0,
+    "breath": -0.23,
+    "busy": true
+  },
+  "patting": {
+    "active": true,
+    "region": "head",
+    "press": 1,
+    "hold": 0.05,
+    "pat": 0.81,
+    "poke": 0.01,
+    "afterglow": 0.25,
+    "taps": 1,
+    "holds": 1,
+    "pats": 0,
+    "breath": -0.93,
+    "busy": true
+  },
+  "patted": {
+    "active": false,
+    "region": "head",
+    "press": 1,
+    "hold": 0.02,
+    "pat": 0.75,
+    "poke": 0.01,
+    "afterglow": 1,
+    "taps": 1,
+    "holds": 1,
+    "pats": 1,
+    "breath": -1,
+    "busy": true
+  },
+  "errors": []
+}

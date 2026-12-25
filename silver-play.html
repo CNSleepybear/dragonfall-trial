@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星门试炼 · 白银五姬 | 龙城 · 逆月</title>
+<meta name="theme-color" content="#0d1324">
+<link rel="icon" href="art/crest.svg">
+<link rel="stylesheet" href="silver/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- Loading overlay -->
+<section id="loading-screen" class="overlay">
+  <div class="load-box panel-gold">
+    <img class="crest" src="art/crest.svg" alt="">
+    <h1>白银星庭 · 星门试炼</h1>
+    <p class="muted">五位白银少女已穿越星门抵达龙城侧庭</p>
+    <div class="load-bar"><i id="load-bar-fill"></i></div>
+    <p id="load-text" class="muted">正在准备星庭舞台 …</p>
+  </div>
+</section>
+
+<!-- Hero & party size selection -->
+<section id="select-screen" class="overlay soft" hidden>
+  <div class="select-wrap">
+    <header class="sel-head">
+      <div>
+        <small class="eyebrow">DRAGONFALL · SILVER SANCTUM</small>
+        <h1>星门试炼 <span>白银五姬</span></h1>
+        <p class="muted">全新角色阵容 · 三节指骨蒙皮 · 60 套动作驱动 · 遗灯守卫战</p>
+      </div>
+      <div class="sel-links">
+        <a href="./silver-codex.html" class="ghost-link">白银图鉴</a>
+        <a href="./index.html" class="ghost-link">返回主游戏</a>
+      </div>
+    </header>
+
+    <div id="select-cards" class="select-cards"></div>
+
+    <div class="sel-footer panel-gold">
+      <div class="ally-group">
+        <span class="lbl">队伍编制</span>
+        <button data-ally="0">独行侠 · 单人</button>
+        <button data-ally="2" class="active">三人小队</button>
+        <button data-ally="4">五人全团</button>
+      </div>
+      <div class="sel-actions">
+        <button id="btn-select-codex" class="btn ghost">先去翻翻图鉴</button>
+        <button id="btn-start-trial" class="btn primary">踏入白银星庭 ⏎</button>
+      </div>
+    </div>
+    <p id="select-best" class="muted center"></p>
+    <p class="muted center tiny">键盘 ← → 切换角色，Enter 出战 · 支持手柄（左摇杆移动 / X 轻击 / Y 重击 / A 闪避 / LB 弹反 / RB 战技）</p>
+  </div>
+</section>
+
+<!-- In-game HUD -->
+<div id="hud" hidden>
+  <div id="top-left">
+    <div id="hero-status" class="hero-status panel-gold">
+      <div class="hs-row"><b id="hud-name">—</b><span class="flask-pill">🧪 <b id="hud-flask">× 3</b> <kbd>R</kbd></span></div>
+      <div class="bar hp"><i id="hud-hp-fill"></i><i id="hud-shield-fill" class="shield"></i><span id="hud-hp-text"></span></div>
+      <div class="bar sta"><i id="hud-sta-fill"></i></div>
+      <div class="skill-row">
+        <div class="skill-badge">
+          <div class="skill-cd" id="hud-skill-cd"></div>
+          <span>Q</span>
+        </div>
+        <div class="skill-meta"><b id="hud-skill-name">战技</b><small id="hud-skill-time">就绪 Q</small></div>
+      </div>
+    </div>
+    <div id="party-bar" class="party-bar"></div>
+  </div>
+
+  <div id="top-center">
+    <div id="boss-box" class="boss-box panel-gold" hidden>
+      <div class="boss-name" id="boss-name">银骸执事</div>
+      <div class="bar boss-hp"><i id="boss-hp-fill"></i></div>
+      <div class="bar boss-poise"><i id="boss-poise-fill"></i></div>
+    </div>
+    <div id="wave-banner" class="wave-banner"></div>
+    <div id="wave-info" class="wave-info"></div>
+    <button id="btn-next-wave-now" class="btn small" hidden>立即迎击下一幕 ⚔</button>
+  </div>
+
+  <div id="top-right">
+    <div id="score-box" class="score-box panel-gold"><b>0</b></div>
+    <div id="hud-btns" class="hud-btns">
+      <button data-hud="npr">NPR/PBR</button>
+      <button data-hud="sound">音效</button>
+      <button data-hud="drawer">动作(B)</button>
+      <button data-hud="codex">图鉴</button>
+      <button data-hud="pause">菜单(Esc)</button>
+    </div>
+    <canvas id="minimap" width="164" height="164"></canvas>
+  </div>
+
+  <div id="markers"></div>
+  <div id="enemy-bars"></div>
+  <div id="floats"></div>
+  <div id="vignette"></div>
+  <div id="prompt" class="prompt"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <div class="bottom-help">
+    <span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 疾跑</span><span><kbd>J</kbd>/左键 轻击连段</span><span><kbd>K</kbd>/右键 重击</span>
+    <span><kbd>Space</kbd> 闪避</span><span><kbd>F</kbd> 弹反</span><span><kbd>Q</kbd> 战技</span><span><kbd>R</kbd> 饮药</span>
+    <span><kbd>E</kbd> 遗灯/救援</span><span><kbd>1–5</kbd>/<kbd>Tab</kbd> 换人</span><span><kbd>C</kbd> 蹲伏</span><span><kbd>X</kbd> 跳跃</span><span><kbd>B</kbd> 60动作库</span>
+  </div>
+</div>
+
+<!-- 41-action live drawer -->
+<aside id="action-drawer" class="action-drawer" hidden></aside>
+
+<!-- Pause menu -->
+<section id="pause-screen" class="overlay soft" hidden>
+  <div class="menu-box panel-gold">
+    <small class="eyebrow">SILVER SANCTUM</small>
+    <h2>星庭小憩</h2>
+    <div class="stack">
+      <button id="btn-pause-continue" class="btn primary">继续战斗（Esc）</button>
+      <button id="btn-res-allies" class="btn">同伴协战：三人小队</button>
+      <button id="btn-pause-npr" class="btn">渲染风格：NPR 二次元色阶</button>
+      <button id="btn-pause-allsame" class="btn">✦ 全员即兴小演出</button>
+      <button id="btn-pause-codex" class="btn ghost">打开白银图鉴</button>
+      <button id="btn-pause-restart" class="btn ghost">重新挑战本幕星庭</button>
+      <button id="btn-pause-home" class="btn ghost">返回龙城主标题</button>
+    </div>
+  </div>
+</section>
+
+<!-- Result screen -->
+<section id="result-screen" class="overlay soft" hidden>
+  <div class="menu-box result-box panel-gold">
+    <small class="eyebrow">TRIAL RESULT</small>
+    <h2 id="res-title">星庭凯旋</h2>
+    <p id="res-sub" class="muted"></p>
+    <div id="res-grade" class="grade">S</div>
+    <div id="res-stats" class="res-stats"></div>
+    <div class="stack">
+      <button id="btn-result-retry" class="btn primary">再次挑战</button>
+      <button id="btn-result-codex" class="btn">前往白银图鉴收录新动作</button>
+      <button id="btn-result-home" class="btn ghost">返回龙城主标题</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import { SilverGame } from './silver/game.js'
+const canvas = document.getElementById('gl')
+const game = new SilverGame(canvas, { preserve: true })
+window.__silverGame = game
+try {
+  await game.loadAll()
+  window.__silverReady = true
+  const p = new URLSearchParams(location.search)
+  const ch = p.get('char')
+  const ally = p.get('ally')
+  if (ch !== null) {
+    let idx = Number(ch)
+    if (idx >= 1 && idx <= 5) idx -= 1
+    game.selectedIdx = Math.max(0, Math.min(4, idx || 0))
+    game._renderSelectCards()
+  }
+  if (ally !== null && [0, 2, 4].includes(Number(ally))) {
+    game.allyCount = Number(ally)
+    game._renderSelectCards()
+  }
+  if (p.get('autostart') === '1') game.start({ charIdx: game.selectedIdx })
+} catch (err) {
+  console.error('Silver mode init failed:', err)
+  const t = document.getElementById('load-text')
+  if (t) { t.textContent = '加载失败：' + (err?.message || err); t.style.color = '#ff9aa8' }
+}
+</script>
+</body>
+</html>

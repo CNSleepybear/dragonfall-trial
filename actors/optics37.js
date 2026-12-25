@@ -132,11 +132,13 @@ const wet=`
   float twill37=cos(theta37*39.-r*9.+sin(theta37*12.))*.46+sin(theta37*63.+r*4.+sin(theta37*20.)*2.)*.32;
   lens+=eyeOn37*dcIris*rim37*shadow*(.24*arc37+detail37*(.075+.23*twill37));
   float arcF37=pow(clamp(dot(ref37,normalize(-.42*ax37+.61*ay37+.68*az37)),0.,1.),16.);
-  lens+=eyeOn37*vec3(.069,.10,.142)*arcF37;
+  vec3 irisArc37=dcActor.z>1.5&&dcActor.z<2.5?vec3(.14,.045,.055):vec3(.069,.10,.142);
+  lens+=eyeOn37*irisArc37*arcF37;
   
   float visible37=(1.-smoothstep(1.16,1.87,r))*(.78+.22*shadow);
   glint=mix(glint,visible37*clamp(.95*moon37+.96*window37+.83*lamp37*power37,.0,1.),eyeOn37);
-  lens=mix(lens,lens*vec3(.87,.88,.91)+vec3(.38,.57,.82)*(veil37+.44*fres37),eyeOn37);
+  vec3 irisVeil37=dcActor.z>1.5&&dcActor.z<2.5?vec3(.56,.20,.25):vec3(.38,.57,.82);
+  lens=mix(lens,lens*vec3(.87,.88,.91)+irisVeil37*(veil37+.44*fres37),eyeOn37);
   float tear37=dcAA(abs(y-lower-.87)-.24,aa+.05)*bow*hole;
   shine+=eyeOn37*fade*socket*mask*hole*(
      vec3(.49,.76,1.)*visible37*(moon37+.58*window37)
@@ -207,8 +209,9 @@ const response=`
        vec3 sheen37=(vec3(.145,.167,.234)*specK+vec3(.118,.071,.063)*specU+
               shade38()*vec3(.283,.153,.068)*specL*power37+tint37*split37*.208)*fiber37;
        float silhouette37=smoothstep(.0,.26,facing37);
+       float sheenScale37=dcActor.z<.5?.060:dcActor.z<1.5?.058:dcActor.z<2.5?.045:.062;
        vec3 lock37=outgoingLight*(.47+.266*ao37)*mix(.65,1.,silhouette37)
-                +sheen37*(.37+.63*silhouette37)*(.083/sd);
+                +sheen37*(.37+.63*silhouette37)*(sheenScale37/sd);
        outgoingLight=mix(outgoingLight,lock37,fidelity37*locks37);
     }
  }

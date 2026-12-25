@@ -1,4 +1,4 @@
-// The seven playable shrines share one set of metalwork, one label atlas and
+// The playable shrines share one set of metalwork, one label atlas and
 // one small ribbon mesh per active lamp. The parent controls visibility and LOD.
 import {B as Geometry,o as Floats,c as Mesh,M as Standard,g as Basic,V as V,
   G as Group,a7 as CanvasTexture,S as SRGB,D as DoubleSide} from '../l-BkoRo2O1y41P.js'
@@ -115,10 +115,10 @@ function metalwork(){
   geom.setIndex(idx);geom.computeVertexNormals();return geom
 }
 function names(){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1536
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2304
   const ctx=canvas.getContext('2d'),map=new CanvasTexture(canvas)
   map.colorSpace=SRGB;map.anisotropy=4
-  const labels=['落星庭','双生苑','烬花西庭','寒露东庭','望月津','九钟街','王庭上阶']
+  const labels=['落星庭','双生苑','烬花西庭','寒露东庭','望月津','九钟街','王庭上阶','听风驿','雁回坡','白芒渡','归灯祠']
   const paint=()=>{
     for(let i=0;i<labels.length;i++){
       ctx.save();ctx.translate(i%4*256,Math.floor(i/4)*768)
@@ -151,7 +151,7 @@ function plate(id){
       const t=j/12,a=dir+(t-.5)*1.31
       for(const side of [0,1]){
         pos.push(...mk(a,.289+side*.442,.126))
-        uv.push((id%4+.009+.982*t)/4,1-(Math.floor(id/4)+.992-.984*side)/2)
+        uv.push((id%4+.009+.982*t)/4,1-(Math.floor(id/4)+.992-.984*side)/3)
       }
       if(j){
         const k=pos.length/3-4

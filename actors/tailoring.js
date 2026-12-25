@@ -4,6 +4,12 @@ import {B as Geometry,o as Attribute,c as Mesh,M as Standard,V as Vec,D as Doubl
 const {sin,cos,PI,abs,min,max,exp}=Math,TAU=PI*2
 const clamp=x=>min(1,max(0,x))
 const smooth=x=>(x=clamp(x))*x*(3-2*x)
+const segment=new Vec(),offset=new Vec(),nearest=new Vec()
+function capsule(point,a,b,r,behind){
+ segment.subVectors(b,a);const t=clamp(offset.subVectors(point,a).dot(segment)/max(1e-7,segment.lengthSq()))
+ nearest.copy(a).addScaledVector(segment,t);offset.subVectors(point,nearest)
+ const length=offset.length();if(length<r){if(length<1e-5)offset.copy(behind);point.copy(nearest).addScaledVector(offset.normalize(),r)}
+}
 const suit=[
  // lengths, top and lower widths, spread, palette, helm trim
  [.54,.445,.029,.046,.22,'#39253d','#935071','#efbc88'],
@@ -15,19 +21,19 @@ function gorget(id,chest){
  if(id!==1&&id!==3)return null
  const geo=new Geometry(),vs=[],cs=[],ix=[],N=64, king=id===3
  const brass=king?'#c18c4b':'#e7e7ea',dark=king?'#17252a':'#374873',line=king?'#33494b':'#839fd6'
- const a=king?.070:.047,b=king?.426:.386,height=king?.07:.033
+ const a=king?.070:.047,b=king?.406:.386,height=king?.042:.033
  function put(x,y,z,col){vs.push(x,y,z);cs.push(...new Color(col).toArray())}
  const rings=[[0,1.21,dark],[.072,1.166,brass],[.106,1.139,brass],[.128,1.114,dark],[.195,1.09,line],[.694,1.013,dark],[.725,1.02,brass],[.747,1.02,brass],[.765,1.01,dark],[.913,1.004,dark],[.945,1.024,brass],[1,1.021,brass],[.997,.966,line],[.94,.895,dark],[.78,.757,dark]]
  for(const [i,[t,m,c]] of rings.entries()){
    for(let j=0;j<N;j++){
      const k=TAU*j/N,f=cos(k),r=a*m
-     const y=b+t*height-(king?.027:.008)*Math.pow(max(0,f),6)+.002*sin(k*4+.5)
+     const y=b+t*height-(king?.044:.008)*Math.pow(max(0,f),6)+.002*sin(k*4+.5)
      put(r*sin(k),y,(king?.013:.001)+r*f*(king?1.094:1.022),c)
      const n=i*N+j,p=i*N+(j+1)%N
      if(i)ix.push(n-N,p-N,n,n,p-N,p)
    }
  }
- const top=vs.length/3,h=king?.445:.397,z=king?.104:.063,d=king?.016:.011
+ const top=vs.length/3,h=king?.425:.397,z=king?.104:.063,d=king?.016:.011
  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
    const r=d*[1,.72,.56][i],k=j*PI/2
    put(sin(k)*r,h+cos(k)*r*1.4,z-.012+.003*i,[brass,line,king?'#449485':'#3f78ad'][i])
@@ -65,7 +71,7 @@ const embroidery=/*glsl*/`
   diffuseColor.rgb+=enameled*edgeColor*.59;
   totalEmissiveRadiance+=gold*edgeColor*.125+diffuseColor.rgb*.073;
 `
-export function makeTrain(id,body,hip,chest){
+export function makeTrain(id,body,hip,chest,legs){
   const collar=gorget(id,chest)
   const [long,short,w0,w1,spread,A,B,C]=suit[id]
   const geo=new Geometry(),N=23,M=10,uv=[],idx=[]
@@ -94,13 +100,26 @@ export function makeTrain(id,body,hip,chest){
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.657,.34,gold);')
   }
   const mesh=new Mesh(geo,mat);mesh.name='Court silk';mesh.frustumCulled=false;mesh.receiveShadow=true;body.add(mesh)
-  const p=new Vec()
+  const p=new Vec(),vertex=new Vec(),behind=new Vec(0,0,-1)
+  const localLegs=legs?.map(leg=>[new Vec(),new Vec(),new Vec()])
   let settle=false
   function tick(dt,time,a,go,speed,spin,phase){
     if(dt<=0&&settle)return
+    if(collar&&id===3){
+      const phase=clamp(a.phase||0),attack=['heavy','light','skill'].includes(a.state)?sin(phase*PI)**2:0
+      const hurt=a.state==='hurt'?sin(phase*PI)**2:0,roll=a.state==='dodge'?sin(phase*PI)**2:0,clear=max(attack,hurt,.75*roll)
+      collar.position.z=.034*clear;collar.position.y=-.018*clear
+    }
     const swing=go*clamp(speed/6.25),act=['heavy','light','skill'].includes(a.state)?sin((a.phase||0)*PI)**2:0
-    const stow=['dodge','dead'].includes(a.state)?smooth((a.phase||0)*5)*smooth((1-(a.phase||0))*5):0
+    const stow=['dodge'].includes(a.state)?smooth((a.phase||0)*5)*smooth((1-(a.phase||0))*5):0
+    const dead=a.state==='dead'?smooth((a.phase||0)*2):0
     const steps=max(1,Math.ceil(min(.075,dt)*100)),h=min(.075,dt)/steps
+    if(localLegs&&id===3&&dead>.2){
+      body.updateWorldMatrix(true,true)
+      for(let k=0;k<legs.length;k++)for(const [index,bone] of [legs[k].thigh,legs[k].calf,legs[k].ankle].entries()){
+        vertex.setFromMatrixPosition(bone.matrixWorld);localLegs[k][index].copy(body.worldToLocal(vertex))
+      }
+    }
     let n=0
     for(const {sign:s,links,length} of panels){
       const yaw=hip.rotation.y
@@ -119,7 +138,7 @@ export function makeTrain(id,body,hip,chest){
         }
         if(i){
           const sz=length/N*(1-.67*stow)
-          p.z-=sz*sin(m.th);p.y-=sz*cos(m.th)
+          p.z-=sz*sin(m.th);p.y-=sz*cos(m.th);p.z-=.16*dead*f
           if(p.y<.056)p.y=.056
           if(stow<.1)p.z=min(p.z,hip.position.z-.059-.123*smooth(f*4))
           p.x+=sz*sin(m.tw)*.68
@@ -133,7 +152,12 @@ export function makeTrain(id,body,hip,chest){
           const fold=(.005+.008*f)*sin(5.92*u+3.6*f+wave*.42)
           const z=fold+width*sin(twist)*u+.021*u*u
           const cut=.057*(1-abs(u-.13*s))*smooth((f-.82)/.18)
-          attr.setXYZ(n++,center+width*u*cos(twist),p.y-sin(m.th)*z-cut*cos(m.th),p.z+cos(m.th)*z-cut*sin(m.th))
+          const height=max(.045,p.y-sin(m.th)*z-cut*cos(m.th))
+          vertex.set(center+width*u*cos(twist),height,p.z+cos(m.th)*z-cut*sin(m.th))
+          if(localLegs&&dead>.2)for(const leg of localLegs){
+            capsule(vertex,leg[0],leg[1],.096,behind);capsule(vertex,leg[1],leg[2],.076,behind)
+          }
+          attr.setXYZ(n++,vertex.x,vertex.y,vertex.z)
         }
       }
     }

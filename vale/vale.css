@@ -1,0 +1,32 @@
+.moonMenu nav:has(:nth-child(10)){top:44.1%}
+.moonMenu nav:has(:nth-child(10)) .inscription{height:5.18svh}
+.moonMenu nav:has(:nth-child(11)) .inscription{height:4.35svh}
+.moonMenu:has(nav :nth-child(11)) .slotLabel{bottom:3.6svh}
+.atlas .logbook>.opt:is([data-action^="map-"],[data-action="vale-kite"]){
+  display:block;min-width:0;padding:.25em 1em;letter-spacing:.09em;
+  color:#efd198;background:#cba7750e;border:1px solid #b89c654a;
+  margin:.45em 0;font:inherit
+}
+.atlas .logbook>.opt:is([data-action^="map-"],[data-action="vale-kite"]):is(:hover,:focus-visible,.highlight){background:#584528}
+.atlas .logbook .ports{display:flex;flex-wrap:wrap;gap:.28em .58em}
+.atlas .logbook .ports .opt{flex:0 0 auto;white-space:nowrap;width:auto;padding:.26em .42em}
+.atlas .worldPlan{overflow:hidden}
+@media(max-height:760px){
+  .atlas .logbook .bellList{gap:.24em .89em;padding:.46em 0;margin:.58em 0}
+  .atlas .logbook p,.atlas .logbook h4{margin:.37em 0}
+  .atlas .logbook .btn{margin-top:.52em}
+}
+@media(max-aspect-ratio:4/5){
+  .moonMenu nav:has(:nth-child(10)){top:38%}
+  .moonMenu nav:has(:nth-child(10)) .inscription{height:5.25svh}
+  .moonMenu nav:has(:nth-child(11)) .inscription{height:4.68svh}
+  .moonMenu:has(nav :nth-child(11)) .slotLabel{bottom:7.2svh}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .moonMenu nav:has(:nth-child(10)){top:43%;grid-template-columns:repeat(2,1fr);width:min(69vw,116vh)}
+  .moonMenu nav:has(:nth-child(10)) .inscription{height:8.3svh}
+}
+/* Keep the touch controls usable throughout the optional camera move. */
+#hud.offering>:is(#markers,#portraits,#quest,#boss,#hudkeys,#map,#prompt,#area){
+  opacity:0!important;pointer-events:none;transition:opacity .46s ease
+}

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Model Lab</title>
+<style>html,body{margin:0;background:#1d222c;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as T from  './l-BkoRo2O1y41P.js'
+import {l as setupLights, m as createHero} from  './l-D4lryPonO6_2-v39.js'
+import {a as wardrobe} from  './l-BrHF5tdx6rlQ-v39.js'
+import {H as heroesMeta} from  './l-jxrfwNPrmWvy-v39.js'
+
+const params = new URLSearchParams(location.search)
+const W = +(params.get('w') || 900), H = +(params.get('h') || 900)
+const renderer = new T.a2({antialias: true, preserveDrawingBuffer: true, alpha: false})
+renderer.setPixelRatio(1)
+renderer.setSize(W, H)
+document.body.appendChild(renderer.domElement)
+
+const scene = new T.a4()
+scene.background = new T.C(0x252b38)
+const camera = new T.y(28, W / H, 0.02, 80)
+const keyLight = setupLights(scene, false)
+keyLight.position.set(-2.2, 3.6, 4.2)
+// Extra soft front fill to keep facial features readable like a portrait studio.
+const fill = new T.ac(0xfff1e8, 0.9)
+fill.position.set(1.8, 2.6, 4.5)
+scene.add(fill)
+
+const floorMat = new T.M({color: 0x252a35, metalness: 0.08, roughness: 0.95})
+const floor = new T.c(new T.q(4.5, 90), floorMat)
+floor.rotation.x = -Math.PI / 2
+floor.position.y = -0.013
+scene.add(floor)
+
+let g = null, currentHero = -1, simTime = 0
+
+function stepAnim(dt, opts = {}) {
+  if (!g) return
+  simTime += dt
+  const state = opts.state || 'idle'
+  const duration = opts.duration || 3.6
+  const age = opts.age !== undefined ? opts.age : (simTime % duration)
+  const phase = opts.phase !== undefined ? opts.phase : Math.min(1, age / duration)
+  const tempo = heroesMeta[currentHero]?.tempo || 1
+  g.animate(dt, simTime, {
+    state, preview: true, moveSide: opts.moveSide || 0, moveForward: opts.moveForward ?? 1,
+    age, duration, speed: state === 'sprint' ? 1 : 0,
+    phase, combo: opts.combo || 0, contact: opts.contact || 0
+  })
+}
+
+window.lab = {
+  T, scene, camera, renderer, wardrobe,
+  async load(hero) {
+    if (g) {
+      scene.remove(g.root)
+      g.dispose?.()
+      g = null
+    }
+    currentHero = hero
+    await wardrobe.prepare([hero])
+    if (!wardrobe.equipped(hero)) throw new Error('Hero not equipped: ' + hero)
+    g = createHero(hero)
+    g.root.traverse(o => {
+      if (!o.isMesh || !o.material) return
+      const mats = Array.isArray(o.material) ? o.material : [o.material]
+      for (const mat of mats) {
+        if (mat.userData.__wrapped) continue
+        mat.userData.__wrapped = true
+        const orig = mat.onBeforeCompile
+        mat.onBeforeCompile = function (shader, r) {
+          orig.call(this, shader, r)
+          this.userData.shader = shader
+        }
+      }
+    })
+    scene.add(g.root)
+    g.cloth?.setEnabled(true)
+    simTime = 2.2
+    for (let i = 0; i < 90; i++) stepAnim(1 / 60, {state: 'idle'})
+    renderer.render(scene, camera)
+    return {hero, name: heroesMeta[hero]?.name}
+  },
+  bones() {
+    const out = {}
+    g.root.updateMatrixWorld(true)
+    g.root.traverse(o => {
+      if (o.isBone || ['Head','Chest','Hip','Body','Neck'].includes(o.name)) {
+        const p = new T.V()
+        o.getWorldPosition(p)
+        if (!out[o.name]) out[o.name] = [p.x, p.y, p.z]
+      }
+    })
+    return out
+  },
+  bounds() {
+    g.root.updateMatrixWorld(true)
+    const min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9]
+    const v = new T.V()
+    g.root.traverse(o => {
+      if (!o.isMesh || !o.geometry?.attributes?.position) return
+      const pos = o.geometry.attributes.position
+      // sample every 4th vertex via boneTransform if skinned
+      const step = Math.max(1, Math.floor(pos.count / 1500))
+      for (let i = 0; i < pos.count; i += step) {
+        if (o.getVertexPosition) o.getVertexPosition(i, v)
+        else v.fromBufferAttribute(pos, i)
+        o.localToWorld(v)
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k], v.getComponent(k))
+          max[k] = Math.max(max[k], v.getComponent(k))
+        }
+      }
+    })
+    return {min, max}
+  },
+  shot(opts = {}) {
+    if (opts.bg !== undefined) scene.background = new T.C(opts.bg)
+    let target = opts.target || [0, 1.45, 0]
+    if (opts.headOffset) {
+      const head = g.root.getObjectByName('Head')
+      const v = new T.V(...opts.headOffset)
+      head.localToWorld(v)
+      target = [v.x, v.y, v.z]
+    }
+    const yaw = opts.yaw ?? 0, pitch = opts.pitch ?? 0.03, dist = opts.dist ?? 0.8
+    if (opts.resetTime !== false) {
+      simTime = opts.time ?? 2.2
+      for (let i = 0; i < (opts.settle ?? 30); i++) stepAnim(1 / 60, opts)
+    }
+    camera.fov = opts.fov ?? 28
+    camera.updateProjectionMatrix()
+    camera.position.set(
+      target[0] + dist * Math.sin(yaw) * Math.cos(pitch),
+      target[1] + dist * Math.sin(pitch),
+      target[2] + dist * Math.cos(yaw) * Math.cos(pitch)
+    )
+    camera.lookAt(target[0], target[1], target[2])
+    scene.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+    return true
+  },
+  inspect() {
+    const meshes = []
+    g.root.traverse(o => {
+      if (o.isMesh) {
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        meshes.push({
+          name: o.name, type: o.type, count: o.geometry?.attributes?.position?.count,
+          matType: m?.type, matName: m?.name,
+          hasShaderHook: !!m?.onBeforeCompile && m.onBeforeCompile.toString().length > 30,
+          uniforms: m?.userData ? Object.keys(m.userData) : [],
+          attrs: o.geometry ? Object.keys(o.geometry.attributes) : []
+        })
+      }
+    })
+    return meshes
+  },
+  setExpr({ close, gazeX, gazeY, moodX, jyMouth }) {
+    g.root.traverse(o => {
+      if (!o.isMesh || !o.material?.userData?.shader) return
+      const u = o.material.userData.shader.uniforms
+      if (!u.dcGaze) return
+      if (close !== undefined) u.dcGaze.value.z = close
+      if (gazeX !== undefined) u.dcGaze.value.x = gazeX
+      if (gazeY !== undefined) u.dcGaze.value.y = gazeY
+      if (moodX !== undefined) u.dcMood.value.x = moodX
+      if (jyMouth !== undefined && u.moeJyA) u.moeJyA.value = [jyMouth, 0, 0, 0]
+      if (close !== undefined && u.moeJyB) u.moeJyB.value = [0, 0, 0, close]
+    })
+  },
+  uniforms() {
+    const found = []
+    g.root.traverse(o => {
+      if (!o.isMesh || !o.material?.userData?.shader) return
+      const u = o.material.userData.shader.uniforms
+      if (!u.dcActor) return
+      const row = {mesh: o.name}
+      for (const [k, v] of Object.entries(u)) {
+        if (!k.startsWith('dc') && !k.startsWith('jy') && k !== 'actor37') continue
+        const val = v.value
+        row[k] = val?.toArray ? val.toArray().map(x => Math.round(x * 10000) / 10000) : (val?.getHexString ? '#' + val.getHexString() : val)
+      }
+      found.push(row)
+    })
+    return found
+  }
+}
+window.labReady = true
+</script>
+</body>
+</html>

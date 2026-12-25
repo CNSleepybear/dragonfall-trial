@@ -1,0 +1,12 @@
+node_modules/
+reference/
+tests/.motion/
+tests/.face/
+tests/.combat/
+assets/silver-girls/raw/pre_*/
+tools/.bundle_backup_*/
+tools/.rec_video_tmp/
+tools/.net_probe.mjs
+.patch_*.py
+tools/.*.mjs
+stills/.*.jpg

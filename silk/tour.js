@@ -1,6 +1,7 @@
 import {accent39} from '../actors/sound39.js'
 // The interactive tour and unranked input replay share the shipping render pipeline.
 import {playback} from './playback.js'
+import {toggleSword} from '../actors/sword.js'
 import {makeView} from '../l-MxOZSDh5AYPn-v39.js'
 import {c as game} from '../l-jxrfwNPrmWvy-v39.js'
 import {i as realm} from '../l-B6C_lui8DnNv.js'
@@ -20,7 +21,7 @@ const studies=[["灯下凝眸", 0.51, 2.01, [0.919, 4.796, 1.393], [0.513, 4.702
 let study=-1
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 const params=new URLSearchParams(location.search)
-const power=params.get('quality')||(matchMedia('(pointer:coarse)').matches?'low':'high')
+const power=params.get('quality')==='low'?'low':'high'
 const high=power==='high',key=new Set()
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 let eye,yaw,pitch,fov,current=0,last=0,paused=false,dirty=true,capture=false,hold=null
@@ -34,6 +35,15 @@ async function init(){
  reel=playback(level,view,$('timeline'),$('clock'))
  reel.setCue(ev=>{if(sound39&&ctx39?.state==='running')accent39(ctx39,volume39,ev,.61)})
  const button39=$('cue39')
+ const sword=$('sword40')
+ sword.onclick=()=>{
+   const version=toggleSword(),label=['V39 原版','V40 旧版','V41 新版'][version]
+   sword.textContent='剑势 · '+label
+   sword.dataset.version=version
+   sword.setAttribute('aria-pressed',version>0)
+   view.resetHistory()
+   dirty=true
+ }
  button39.onclick=async()=>{
    try{
      if(!ctx39){
@@ -49,7 +59,17 @@ async function init(){
  }
  d.onLens=cam=>{
     const framed=()=>{if(cam.aspect<1.28)cam.fov=Math.min(96,360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)*Math.min(1.97,1.28/cam.aspect)))}
-    if(reel.active){reel.lens(cam);framed();return}
+    if(reel.active){
+       reel.lens(cam)
+       if(params.get('motion')==='1'){
+          // Front three-quarter study for synchronized V40/V41 captures.
+          // It is query-scoped and never changes the normal replay camera.
+          const p=level.players[0],b=d.boss,dx=b.x-p.x,dz=b.z-p.z,n=Math.max(.02,Math.hypot(dx,dz)),u=dx/n,v=dz/n
+          cam.position.set(p.x-v*3.6+u*.65,4.85,p.z+u*3.6+v*.65)
+          cam.lookAt(p.x,4.45,p.z);cam.fov=40
+       }
+       framed();return
+    }
     const [x,y,z]=eye,s=Math.cos(pitch)
     cam.position.set(X+x,y,Z+z)
     cam.lookAt(X+x+s*Math.sin(yaw),y+Math.sin(pitch),Z+z-s*Math.cos(yaw))
@@ -181,6 +201,7 @@ async function init(){
    if(c==='ArrowLeft'||c==='ArrowRight')setStation(current+(c==='ArrowLeft'?-1:1))
    if(c==='KeyP')$('study').click()
     if(c==='KeyB'&&reel.active){button39.click();return}
+    if(c==='KeyT'&&reel.active){sword.click();return}
    if(c==='F7')view.resetHistory()
    if(c==='Digit0')$('play').click()
    if(c==='Period'&&reel.active)$('advance').click()

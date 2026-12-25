@@ -1,0 +1,71 @@
+{
+  "generatedWith": "腾讯混元 3D V3.6（图生3D 多视图 · 500k 高模 · 4K PBR 纹理）",
+  "style": "参考《白银之城》：维多利亚工业风 × 哥特洛丽塔 × 液态白银侦探蒸汽朋克 · 大眼萌妹 NPR+PBR 质感",
+  "characters": [
+    {
+      "id": 1,
+      "name": "薇尔拉",
+      "en": "Viola",
+      "title": "液态白银侦探社 · 银发大小姐",
+      "eyes": "冰蓝瞳",
+      "hair": "银白长直发 + 侧马尾",
+      "palette": ["#1f2d5c", "#e8ecf5", "#c4ccd8", "#6f7ec9"],
+      "glb": "./assets/silver-girls/girl1.glb",
+      "frontArt": "./assets/silver-girls/concepts/girl1-front.jpg",
+      "backArt": "./assets/silver-girls/concepts/girl1-back.jpg",
+      "desc": "出身白银城贵族侦探世家的大小姐，斜戴深蓝小礼帽，披银丝刺绣短斗篷，腰间挂着母亲留下的银色怀表。外表是甜美安静的洋娃娃，推理时却有着让凶手发颤的锐利目光。"
+    },
+    {
+      "id": 2,
+      "name": "露克丝",
+      "en": "Lux",
+      "title": "皇家宫廷 · 紫金洛丽塔贵女",
+      "eyes": "紫罗兰瞳",
+      "hair": "香槟金罗马卷双马尾",
+      "palette": ["#5c2f6e", "#f5ecd9", "#c99a4b", "#8e2046"],
+      "glb": "./assets/silver-girls/girl2.glb",
+      "frontArt": "./assets/silver-girls/concepts/girl2-front.jpg",
+      "backArt": "./assets/silver-girls/concepts/girl2-back.jpg",
+      "desc": "皇室宴席上最受宠的小公主，一头香槟金罗马卷垂在繁复的金线刺绣蓬蓬裙旁。腰间巨大的酒红蝴蝶结里藏着一枚紫水晶钥匙，传说能打开白银塔最深处的密室。"
+    },
+    {
+      "id": 3,
+      "name": "赤璃",
+      "en": "Akari",
+      "title": "黑街蔷薇馆 · 绯红哥特少女",
+      "eyes": "红宝石瞳",
+      "hair": "酒红微卷长发",
+      "palette": ["#7c1d2e", "#18151c", "#b98b5e", "#3a2430"],
+      "glb": "./assets/silver-girls/girl3.glb",
+      "frontArt": "./assets/silver-girls/concepts/girl3-front.jpg",
+      "backArt": "./assets/silver-girls/concepts/girl3-back.jpg",
+      "desc": "在维多利亚夜色里经营蔷薇茶馆的神秘少女，迷你礼帽与黑蕾丝发带衬着红宝石般的眼睛。裙摆的每一只蝴蝶结下都系着一封未寄出的情书，以及一段见不得光的秘密。"
+    },
+    {
+      "id": 4,
+      "name": "青栀",
+      "en": "Cyan",
+      "title": "蒸汽工坊 · 黄铜机械少女",
+      "eyes": "琥珀金瞳",
+      "hair": "薄荷青短发波波头",
+      "palette": ["#6fc3bd", "#4b3222", "#c79a52", "#f0e7d6"],
+      "glb": "./assets/silver-girls/girl4.glb",
+      "frontArt": "./assets/silver-girls/concepts/girl4-front.jpg",
+      "backArt": "./assets/silver-girls/concepts/girl4-back.jpg",
+      "desc": "白银城下城区最年轻的机械师，头顶黄铜护目镜、腰别齿轮小包。她用液态白银改装飞行器零件，笑起来像阳光洒在铜管上一样灿烂。"
+    },
+    {
+      "id": 5,
+      "name": "月眠",
+      "en": "Luna",
+      "title": "银雾圣堂 · 月光修女",
+      "eyes": "翡翠绿瞳",
+      "hair": "雾紫银长发 + 细辫",
+      "palette": ["#b8b0d4", "#23242e", "#f3f2f8", "#8fa7b8"],
+      "glb": "./assets/silver-girls/girl5.glb",
+      "frontArt": "./assets/silver-girls/concepts/girl5-front.jpg",
+      "backArt": "./assets/silver-girls/concepts/girl5-back.jpg",
+      "desc": "守着白银大教堂钟楼的月光修女，白蕾丝头纱覆着雾紫银长发。她记得每一位信徒祈愿时的名字，也听得见午夜液态白银在地下管道里低语的声音。"
+    }
+  ]
+}

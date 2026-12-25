@@ -1,11 +1,13 @@
 import {flyaways} from './wisps39.js'
 import {switch37} from './optics37.js'
 import {makeWeight} from './weight39.js'
+import {swordMotion} from './sword.js'
 import {contactPass} from './support37.js'
 import {makeMotion} from '../harbor/motion.js'
 import {bodyAccent} from '../tide/accent.js'
 import {balance} from './plant.js'
 import {performanceRig} from './jinyu.js'
+import {breathAt,contactFor,advanceContact} from './vitality.js'
 // The simulation owns positions, state transitions, facing, hit markers and stamina.
 // The model follows them. One cycle is a pair of footfalls. All distances are metres.
 import {V as Vec,a1 as Quat,ar as Euler} from '../l-BkoRo2O1y41P.js'
@@ -32,16 +34,19 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
  const style=profiles[id], scale=body.scale.x
  const feet=[footState(-1),footState(1)]
  const transfer=makeWeight(id,root,body,hip,chest,head,feet,style)
+ const sword=swordMotion(id,hip,chest,head,arms)
  const turnStep=balance(root,hip,chest,head,legs,feet,style)
  const grounded37=contactPass(id,root,body,hip,chest,head,feet,style)
  const motion=makeMotion(id,root,body,hip,chest,head,arms,legs,feet)
  const accent=bodyAccent(id,hip,chest,head,arms)
  let combat=0,finishStrike=false,wasHurt=false,prevMove="",prevCombo=-1,release=1,prevPhase=0
- const jy=id===2&&skin?performanceRig(root,body,hip,chest,head,legs,arms,skin):null
+ const interaction=contactFor(root)
+ const restAnkles=legs.map(leg=>leg.ankle.quaternion.clone())
+ const jy=id===2&&skin?performanceRig(root,body,hip,chest,head,legs,arms,skin,interaction):null
  const loose=flyaways(id,head,skin,switch37)
- const train=skin&&!jy?.cloth?makeTrain(id,body,hip,chest):null
+ const train=skin&&!jy?.cloth?makeTrain(id,body,hip,chest,legs):null
  const local=new Vec(),pos=new Vec(),rot=new Quat(),q0=new Quat(),q1=new Quat(),euler=new Euler()
- const prop=arms.map(()=>new Quat())
+ const prop=arms.map(()=>new Quat()),authoredProp=arms.map(()=>new Quat());let currentFollow=0
  let has=false,prevX=0,prevZ=0,px=0,pz=0,dx=0,dz=1,phase=0,cadence=2.21,speed=0,side=0,fwd=1
  let redirect=1,launch=-1,stationary=true,correctFeet=false
  let running=false,go=0,stop=1,brake=0,lead=1,load=0,contact=.32,lastTurn=0,spin=0,start=.2
@@ -204,6 +209,7 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
     }
  }
  function posture(dt,time,a,hit,action,bend,turn,energy){
+   advanceContact(interaction,dt)
    const key=a.state,neutral=key==='idle'||key==='run'||key==='sprint'
    const newMove=key!==prevMove||prevCombo!==a.combo||prevPhase>(a.phase||0)+.19
    prevMove=key;prevCombo=a.combo;prevPhase=a.phase||0
@@ -220,9 +226,10 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
    // Preserve the authored prop orientation through the additive torso and arm pass.
    for(let j=0;j<2;j++){
      const arm=arms[j];if(!arm.sword)continue
-     prop[j].copy(hip.quaternion).multiply(chest.quaternion).multiply(arm.upper.quaternion).multiply(arm.lower.quaternion).multiply(arm.hand.quaternion).multiply(arm.sword.quaternion)
+     prop[j].copy(hip.quaternion).multiply(chest.quaternion).multiply(arm.upper.quaternion).multiply(arm.lower.quaternion).multiply(arm.hand.quaternion).multiply(arm.sword.quaternion);authoredProp[j].copy(prop[j])
    }
-   const breathe=sin(time*[2.25,1.7,2.02,1.61][id]+.82*id)
+   const breathe=breathAt(time,id),breathGain=1+.28*interaction.hold+.22*interaction.afterglow
+   interaction.breath=breathe
    const sway=sin(time*1.13+id), idle=1-go,run=range(1.3,4.64,speed),dash=range(4.84,7.67,speed)
    const cycle=TAU*phase, beat=cos(cycle-PI*contact),drive=cos(cycle+.085),fall=cos(2*(cycle-PI*contact))
    const recoil=brake*sin(PI*range(0,.26,stop))**2
@@ -230,7 +237,7 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
    const force=go*clamp(speed/4.85,.08,1),lean=spin*.018*force
    let poseWeight=neutral?1:0
    if(neutral){
-     const idleHeight=.902-style.sink*.34+.0031*breathe
+     const idleHeight=.902-style.sink*.34+.0022*breathe
      const base=mix(.892,.801,run)-.018*dash
      const apex=mix(.012,.032,run)+.004*dash
      const push=range(.146,.005,start)*force
@@ -240,9 +247,9 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
        -.014*idle+.019*force+.052*recoil*fwd-.018*settle)
      hip.rotation.set(.009+.023*force,style.twist*idle-(.163+.018*id)*drive*force*fwd+.08*side*go,
        style.bias*.64*idle+.035*beat*go-.54*lean,'YXZ')
-     chest.position.y=.054+.0047*breathe*(1-.47*go)
+     chest.position.y=.054+.0068*breathe*breathGain*(1-.47*go)
      const pitch=mix([.079,.022,.063,.026][id],.087+.173*run+.131*dash,go)
-     chest.rotation.set(pitch*(1-.79*go*(1-fwd))+.067*push+.195*recoil-.063*settle+.009*breathe+.013*fall*force,
+     chest.rotation.set(pitch*(1-.79*go*(1-fwd))+.067*push+.195*recoil-.063*settle+.016*breathe*breathGain+.013*fall*force,
        (-1.46*style.twist+.026*sway)*idle+.341*drive*force*fwd-.123*force+.145*turn,
        -.95*style.bias*idle-.047*sin(cycle-.22)*force-.125*side*go-.76*lean,'YXZ')
      head.rotation.set(-chest.rotation.x*.96+[.025,-.027,.012,-.041][id]+.012*sin(time*1.48)+.018*fall*force,
@@ -284,10 +291,10 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
        const roll=(free?.19:.264)+.024*relax
        arm.upper.rotation.set(mix(low+.038*relax,(free?.322:.51)+armTravel+.1*dash+.12*side*s,go)+.27*recoil*s*lead-.104*settle,
          s*mix(free?-.092:.085,free?-.26:.078,go)-.068*lag*force,
-         s*(roll+.063*go+.111*recoil+.098*abs(side)*force+.072*abs(lean)),'YXZ')
-       arm.lower.rotation.set(mix(rest+.056*breathe,free?-1.34+.24*lag*fwd:-.693+.18*s*lag*fwd,go)-.226*recoil,
+         s*(roll+.012*max(0,breathe)*idle+.063*go+.111*recoil+.098*abs(side)*force+.072*abs(lean)),'YXZ')
+       arm.lower.rotation.set(mix(rest+.028*breathe,free?-1.34+.24*lag*fwd:-.693+.18*s*lag*fwd,go)-.226*recoil,
          0,s*(free?-.087:.047)*idle,'XYZ')
-       arm.hand.rotation.set(.008,.019*s,-s*(.079+.034*breathe+.06*force))
+       arm.hand.rotation.set(.008,.019*s,-s*(.079+.018*breathe+.06*force))
      }
    }else{
      for(const f of feet)f.planted=false
@@ -366,6 +373,15 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
    }
    wasHurt=key==='hurt'
    jy?.pose(dt,time,a,hit,go,speed,phase,spin,brake,stop)
+   const alive=key==='dead'?0:key==='hurt'?.25:1,touchPose=alive*(neutral?1:.24)
+   const press=interaction.press,poke=interaction.poke,pat=max(interaction.pat,interaction.afterglow)
+   if(touchPose>0&&press+poke+pat>.0001){
+      head.rotation.y+=touchPose*(.10*press+.065*poke+.045*pat)*interaction.side
+      head.rotation.x+=touchPose*(.035*poke-.026*pat+.050*interaction.vertical*press)
+      head.rotation.z+=touchPose*(.026*poke-.045*pat)*interaction.side
+      chest.rotation.y+=touchPose*.035*press*interaction.side
+      chest.position.y+=touchPose*(.003*pat-.004*poke)
+   }
    turnStep(dt,key,running,spin,stop,brake,go,phase,speed,fwd,neutral)
    motion.shift(dt,a,side,fwd,phase,stop,brake,go,spin,speed,running)
    // The parry crouch used to lower the entire rig, driving the heels into the floor.
@@ -383,6 +399,7 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
       }
       poseWeight=1
    }
+   sword(a,hit)
    grounded37(dt,a,hit,newMove)
    transfer.drive(dt,a,hit,newMove,speed,brake,stop,go,side,fwd,phase,running,spin)
    finishStrike=strike||wasHurt
@@ -391,9 +408,17 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
    if(poseWeight){
       place(poseWeight)
    }
+   if(key==='dead'){
+     const settle=ease((clamp(a.realPhase??a.phase??0)-.25)/.55)
+     for(const leg of legs)leg.ankle.quaternion.slerp(restAnkles[legs.indexOf(leg)],.90*settle)
+   }
+   currentFollow=key==='heavy'?(id===3?.36:.20):0;correctProps()
+ }
+ function correctProps(){
    for(let j=0;j<2;j++){
      const arm=arms[j];if(!arm.sword)continue
      q0.copy(hip.quaternion).multiply(chest.quaternion).multiply(arm.upper.quaternion).multiply(arm.lower.quaternion).multiply(arm.hand.quaternion)
+     if(currentFollow){q1.copy(arm.sword.quaternion).premultiply(q0);prop[j].copy(authoredProp[j]).slerp(q1,currentFollow)}
      arm.sword.quaternion.copy(q0.invert().multiply(prop[j]))
    }
  }
@@ -421,7 +446,7 @@ export function perform(id,root,body,hip,chest,head,legs,arms,events,skin){
       hip.position.y=height
       for(let i=0;i<2;i++)solve(feet[i],i,weight)
  }
- return {track,posture,finish(){
+ return {track,posture,correctProps,finish(){
     transfer.finish()
     if(correctFeet||finishStrike||motion.plant)place(1)
     motion.finish()

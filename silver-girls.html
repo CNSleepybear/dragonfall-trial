@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>白银萌姬馆 · 骨骼动画与 NPR 萌妹五人团</title>
+<style>
+  :root {
+    --bg0: #0d1220; --bg1: #1a2338; --panel: rgba(18, 25, 42, 0.80);
+    --line: rgba(168, 196, 255, 0.18); --gold: #d8bd84; --silver: #dce7ff;
+    --text: #eef2ff; --muted: #9aa8c7; --accent: #6ea8ff; --pink: #ff8fb8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #263450 0%, #141c2e 55%, #0b0f1a 100%); color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  .topbar { position: fixed; top: 0; left: 0; right: 0; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; z-index: 5; background: linear-gradient(180deg, rgba(8,12,22,0.65), rgba(8,12,22,0)); }
+  .brand { pointer-events: auto; display: flex; align-items: baseline; gap: 14px; }
+  .brand h1 { margin: 0; font-size: 24px; letter-spacing: 2px; font-weight: 700; background: linear-gradient(90deg, #ffffff, #cddcff 45%, #d8bd84); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .brand span { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+  .badge { pointer-events: auto; font-size: 12px; color: #d7e4ff; background: rgba(30, 45, 78, 0.72); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; backdrop-filter: blur(8px); }
+
+  .left-panel { position: fixed; top: 64px; left: 18px; bottom: 50px; width: 224px; overflow-y: auto; z-index: 6; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .left-panel::-webkit-scrollbar { width: 4px; } .left-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+  .lineup-btn { cursor: pointer; border: 1px solid rgba(216, 189, 132, 0.5); background: linear-gradient(135deg, rgba(216,189,132,0.2), rgba(110,168,255,0.12)); color: #f6e8c8; border-radius: 12px; padding: 11px 12px; font-size: 14px; font-weight: 600; letter-spacing: 1px; text-align: center; transition: all .2s; flex-shrink: 0; }
+  .lineup-btn.active, .lineup-btn:hover { background: linear-gradient(135deg, rgba(216,189,132,0.35), rgba(110,168,255,0.22)); box-shadow: 0 0 20px rgba(216,189,132,0.18); }
+  .card { cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px); transition: all .2s; flex-shrink: 0; }
+  .card:hover { border-color: rgba(110,168,255,0.55); transform: translateX(3px); }
+  .card.active { border-color: var(--gold); background: rgba(36, 46, 78, 0.88); box-shadow: 0 0 0 1px rgba(216,189,132,0.35), 0 8px 24px rgba(0,0,0,0.35); }
+  .card img { width: 60px; height: 80px; object-fit: contain; border-radius: 8px; background: #e1e1e8; flex-shrink: 0; }
+  .card .meta { min-width: 0; }
+  .card .name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card .title { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .swatches { display: flex; gap: 4px; margin-top: 6px; }
+  .swatches i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
+
+  .right-panel { position: fixed; top: 64px; right: 18px; width: 314px; max-height: calc(100% - 118px); overflow-y: auto; z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 12px; backdrop-filter: blur(14px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+  .right-panel::-webkit-scrollbar { width: 4px; } .right-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); }
+  .r-name { font-size: 21px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+  .r-name small { font-size: 12px; color: var(--gold); font-weight: 500; }
+  .r-sub { font-size: 12px; color: var(--accent); margin-top: 3px; }
+  .r-desc { font-size: 11.5px; line-height: 1.55; color: #cfd8ee; margin: 7px 0 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .tag { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(110,168,255,0.12); border: 1px solid rgba(110,168,255,0.25); color: #cfe1ff; }
+  .tag.npr { background: rgba(255,143,184,0.15); border-color: rgba(255,143,184,0.38); color: #ffc9dd; }
+  .sec-label { font-size: 11px; color: #b8c7e8; letter-spacing: 1px; margin: 10px 0 6px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .sec-label span.val { color: var(--gold); font-weight: 500; letter-spacing: 0; }
+  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  button.b { cursor: pointer; font-family: inherit; font-size: 11.5px; color: #e8eeff; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 3px; transition: all .15s; white-space: nowrap; }
+  button.b:hover { background: rgba(110,168,255,0.2); border-color: rgba(110,168,255,0.5); }
+  button.b.active { background: linear-gradient(135deg, rgba(110,168,255,0.32), rgba(255,143,184,0.22)); border-color: var(--accent); color: #fff; box-shadow: 0 0 10px rgba(110,168,255,0.2); }
+  button.b.npr-on { background: rgba(255,143,184,0.25); border-color: var(--pink); color: #ffe3ee; }
+  .row-btns { display: flex; gap: 6px; margin-top: 6px; }
+  .row-btns > button { flex: 1; }
+  .slider-row { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .slider-row > span:first-child { width: 52px; flex-shrink: 0; }
+  .slider-row input { flex: 1; accent-color: #6ea8ff; min-width: 0; }
+  .slider-row .sval { width: 34px; text-align: right; color: #dbe7ff; font-variant-numeric: tabular-nums; flex-shrink: 0; font-size: 11px; }
+  .dl-row { display: flex; gap: 6px; margin-top: 8px; }
+  a.dl { flex: 1; text-align: center; text-decoration: none; font-size: 11.5px; color: #101828; font-weight: 700; background: linear-gradient(135deg, #e9d3a0, #f7ecd2); border-radius: 9px; padding: 8px 4px; }
+  a.dl.alt { color: #dbe7ff; background: rgba(110,168,255,0.16); border: 1px solid rgba(110,168,255,0.35); font-weight: 500; }
+
+  .manual-btn { border-color: rgba(120, 230, 170, 0.45) !important; color: #c8ffe0 !important; background: rgba(120, 230, 170, 0.10) !important; }
+  .manual-btn.active { background: rgba(120, 230, 170, 0.28) !important; color: #ffffff !important; }
+  #manualHud { position: fixed; left: 258px; bottom: 46px; z-index: 9; width: 300px; background: rgba(14, 24, 34, 0.86); border: 1px solid rgba(120, 230, 170, 0.45); border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(12px); box-shadow: 0 12px 32px rgba(0,0,0,0.38); display: none; color: #e8fff2; font-size: 12px; }
+  #manualHud .mh-title { font-size: 14px; font-weight: 700; color: #9ff5c4; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  #manualHud .mh-keys { font-size: 11px; line-height: 1.65; color: #c9d8e8; }
+  #manualHud .mh-keys kbd { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 10.5px; color: #fff; }
+  #manualHud .mh-status { margin-top: 7px; font-size: 11px; color: #9ff5c4; font-variant-numeric: tabular-nums; }
+  #manualHud .mh-btns { display: flex; gap: 5px; margin-top: 8px; }
+  #manualHud .mh-btns button { flex: 1; cursor: pointer; font-family: inherit; font-size: 11px; padding: 5px 2px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #e8fff2; }
+  .stride-box { margin-top: 8px; border: 1px solid rgba(216,189,132,0.32); border-radius: 12px; background: rgba(216,189,132,0.05); overflow: hidden; }
+  .stride-box > summary { cursor: pointer; list-style: none; padding: 9px 11px; font-size: 12px; font-weight: 600; color: #f3e3bd; background: rgba(216,189,132,0.10); display: flex; justify-content: space-between; align-items: center; user-select: none; }
+  .stride-box > summary::-webkit-details-marker { display: none; }
+  .stride-box > summary::after { content: '▸'; font-size: 12px; color: var(--gold); transition: transform .15s; }
+  .stride-box[open] > summary::after { transform: rotate(90deg); }
+  .stride-body { padding: 2px 9px 10px; }
+  .stride-note { font-size: 10.5px; color: var(--muted); line-height: 1.45; margin: 4px 0 2px; }
+  .compare-box { position: fixed; right: 346px; top: 84px; width: 230px; z-index: 5; background: rgba(232,233,238,0.96); border-radius: 14px; overflow: hidden; border: 2px solid var(--gold); box-shadow: 0 16px 40px rgba(0,0,0,0.45); display: none; }
+  .compare-box.show { display: block; }
+  .compare-box img { width: 100%; height: 340px; object-fit: contain; display: block; background: #e1e1e8; }
+  .compare-tabs { display: flex; }
+  .compare-tabs button { flex: 1; border: 0; background: #182238; color: #dbe7ff; padding: 8px; font-size: 12px; cursor: pointer; }
+  .compare-tabs button.active { background: #334b7a; }
+
+  .bottombar { position: fixed; bottom: 0; left: 0; right: 0; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: rgba(205,220,255,0.72); letter-spacing: 1px; background: linear-gradient(0deg, rgba(8,12,22,0.7), rgba(8,12,22,0)); pointer-events: none; z-index: 4; }
+  #nameplates { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  .np { position: absolute; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer; padding: 4px 11px; border-radius: 999px; font-size: 12px; background: rgba(16, 24, 42, 0.82); border: 1px solid rgba(216,189,132,0.4); color: #f3ebd6; white-space: nowrap; transition: background .2s; }
+  .np:hover { background: rgba(60, 82, 135, 0.95); }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: rgba(10, 15, 26, 0.86); z-index: 20; transition: opacity .4s; }
+  #loading.hide { opacity: 0; pointer-events: none; }
+  .spin { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--gold); animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  body.clean .left-panel, body.clean .right-panel, body.clean .compare-box, body.clean .topbar, body.clean .bottombar { display: none !important; }
+  @media (max-width: 1100px) {
+    .left-panel { width: 178px; } .card .title { display: none; } .right-panel { width: 272px; } .compare-box { right: 296px; width: 180px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="nameplates"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>白银萌姬馆</h1>
+    <span>SILVER GIRLS · 混元 3D 五人团 · 骨骼绑定 × 12 原创 + 29 Stride 标准动作 × NPR 二次元渲染</span>
+  </div>
+  <div class="badge">三节指骨链专属权重 · 12 套原创 + 29 套 Stride 标准动作 · 双轴对齐重定向 · NPR 卡通色阶</div>
+</div>
+
+<div class="left-panel" id="cards">
+  <div class="lineup-btn" id="lineupBtn">✦ 五人全员合影</div>
+</div>
+
+<div class="right-panel" id="infoPanel"></div>
+
+<div class="compare-box" id="compareBox">
+  <div class="compare-tabs">
+    <button id="cmpFront" class="active">原立绘 · 正面</button>
+    <button id="cmpBack">原立绘 · 背面</button>
+  </div>
+  <img id="cmpImg" alt="concept art">
+</div>
+
+<div class="bottombar">左键拖拽旋转 · 滚轮缩放 · 右侧选择动作 / NPR 材质参数 · 合影模式可全员齐舞</div>
+
+<div id="loading"><div class="spin"></div><div id="loadText">正在加载骨骼绑定模型…</div></div>
+
+<script type="module">
+import * as T from './l-BkoRo2O1y41P.js'
+import { loadStaticGlb } from './actors/glb-static.js'
+import { ClipPlayer } from './actors/anim-player.js'
+import { createSharedNPRUniforms } from './actors/npr-material.js'
+
+const params = new URLSearchParams(location.search)
+const IS_CLEAN = params.get('clean') === '1'
+if (IS_CLEAN) document.body.classList.add('clean')
+
+const CLIP_LIST = [
+  ['idle', '甜美待机'], ['walk', '轻盈漫步'], ['run', '元气奔跑'],
+  ['wave', '挥手卖萌'], ['heart', '双手比心'], ['bow', '提裙鞠躬'],
+  ['dance', '甜酷摇摆舞'], ['magic', '星轨魔法'], ['jump', '欢快起跳'],
+  ['spin', '圆舞曲转圈'], ['peace', '比耶定格'], ['pose', '优雅展示']
+]
+const STRIDE_GROUPS = [
+  ['步态循环', 'Gaits · 原地闭环', [
+    ['st_idle', '标准待机'], ['st_walk', '标准步行'], ['st_run', '标准奔跑'], ['st_sprint', '疾速冲刺'],
+  ]],
+  ['跳跃与蹲姿', 'Jump & Crouch', [
+    ['st_jump', '标准跳跃'], ['st_crouchDown', '下蹲'], ['st_crouchIdle', '蹲姿待机'],
+    ['st_crouchWalk', '蹲姿行走'], ['st_standUp', '起身'],
+  ]],
+  ['转向与步法', 'Turn & Footwork · 演完定格', [
+    ['st_turn_l45', '左转45°'], ['st_turn_r45', '右转45°'], ['st_turn_l90', '左转90°'], ['st_turn_r90', '右转90°'],
+    ['st_turn_l180', '左转180°'], ['st_turn_r180', '右转180°'],
+    ['st_sidestep_L', '侧移·左'], ['st_sidestep_R', '侧移·右'], ['st_backstep_L', '后撤·左'], ['st_backstep_R', '后撤·右'],
+  ]],
+  ['翻越与上下台', 'Traversal · 演完定格', [
+    ['st_vault_L', '翻越·左'], ['st_vault_R', '翻越·右'], ['st_climb_L', '攀爬·左'], ['st_climb_R', '攀爬·右'],
+    ['st_stepUp_L', '上台阶·左'], ['st_stepUp_R', '上台阶·右'], ['st_stepDown_L', '下台·左'], ['st_stepDown_R', '下台·右'],
+    ['st_drop_L', '下落·左'], ['st_drop_R', '下落·右'],
+  ]],
+]
+const STRIDE_CLIP_LIST = STRIDE_GROUPS.flatMap(g => g[2])
+const CLIP_LABEL = Object.fromEntries([...CLIP_LIST, ...STRIDE_CLIP_LIST])
+let strideLibOpen = false
+let autoIdleAfterOneshot = false
+// Real-time keyboard controller state (Stride-style input mapped to Silver Girls stage)
+const manualCtl = {
+  active: false, idx: 0, keys: new Set(),
+  heading: 0, headingGoal: 0, crouchToggle: false,
+  jumpTimer: 0, gait: '', turnRate: 6.5,
+}
+let manualHudEl = null
+// Source stride distances per cycle (from Stride neutral 175 cm rig export measurements, metres)
+const MANUAL_GAIT_SPEC = {
+  walk: { clip: 'st_walk', stride: 1.456, dur: 1.333, speed: 1.25 },
+  run: { clip: 'st_run', stride: 3.236, dur: 0.646, speed: 4.3 },
+  sprint: { clip: 'st_sprint', stride: 3.956, dur: 0.563, speed: 6.4 },
+  cwalk: { clip: 'st_crouchWalk', stride: 1.241, dur: 1.5, speed: 0.95 },
+}
+function strideBoxHTML() {
+  const inner = STRIDE_GROUPS.map(([title, en, items]) => `
+    <div class="sec-label">${title} <span class="val">${en}</span></div>
+    <div class="btn-grid">${items.map(([k, label]) => `<button class="b" data-clip="${k}" title="${k}">${label}</button>`).join('')}</div>
+  `).join('')
+  return `
+    <details class="stride-box" id="strideLib"${strideLibOpen ? ' open' : ''}>
+      <summary><span>Stride 标准动作库</span><span style="color:var(--muted);font-weight:500;font-size:11px">29 套 · 点击展开</span></summary>
+      <div class="stride-body">
+        <div class="row-btns" style="margin:8px 0 4px"><button class="b manual-btn js-manual-btn" title="WASD/方向键奔跑移动 · Shift冲刺 · V慢走 · C蹲伏 · Space跳跃 · Q/E原地转45° · 鼠标拖拽环绕 · Esc退出">🎮 实时键盘操控 (WASD)</button></div>
+        <div class="stride-note">源自 Stride (MIT, jakey) 官方标准动作，经双轴基对齐重定向到五人三节骨链；步态原地循环，一次性动作演完保持当前姿势。</div>
+        ${inner}
+      </div>
+    </details>`
+}
+
+const canvas = document.getElementById('gl')
+const renderer = new T.a2({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true })
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+renderer.setSize(window.innerWidth, window.innerHeight)
+if (T.S && 'outputColorSpace' in renderer) renderer.outputColorSpace = T.S
+if ('shadowMap' in renderer) renderer.shadowMap.enabled = true
+
+const scene = new T.a4()
+const camera = new T.y(34, window.innerWidth / window.innerHeight, 0.03, 120)
+
+// Studio lighting: clean key from front-left-top, cool fill and rim.
+const hemi = new T.ah(0xffffff, 0xb59ca4, 1.25)
+scene.add(hemi)
+const key = new T.ac(0xfff1e6, 2.1)
+key.position.set(-2.2, 4.4, 4.6)
+scene.add(key)
+const fill = new T.ac(0xe8f0ff, 1.0)
+fill.position.set(3.4, 2.4, 3.4)
+scene.add(fill)
+const frontFill = new T.ac(0xffe8ee, 0.8)
+frontFill.position.set(0.2, 1.8, 5.0)
+scene.add(frontFill)
+const rim = new T.ac(0xe4eeff, 1.6)
+rim.position.set(0.5, 3.6, -4.2)
+scene.add(rim)
+
+function makeStageTexture() {
+  const c = document.createElement('canvas')
+  c.width = 1024; c.height = 1024
+  const x = c.getContext('2d')
+  const g = x.createRadialGradient(512, 512, 20, 512, 512, 512)
+  g.addColorStop(0, '#3b4a6c'); g.addColorStop(0.55, '#28334c'); g.addColorStop(1, '#171e30')
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 1024)
+  for (const [r, col, w] of [[495, 'rgba(216,189,132,0.6)', 3], [455, 'rgba(170,195,245,0.3)', 2], [330, 'rgba(170,195,245,0.16)', 2], [170, 'rgba(216,189,132,0.22)', 2]]) {
+    x.strokeStyle = col; x.lineWidth = w
+    x.beginPath(); x.arc(512, 512, r, 0, Math.PI * 2); x.stroke()
+  }
+  const t = new T.a7(c)
+  if (T.S) t.colorSpace = T.S
+  t.anisotropy = 8
+  return t
+}
+const floor = new T.c(new T.q(11, 96), new T.M({ map: makeStageTexture(), roughness: 0.68, metalness: 0.15 }))
+floor.rotation.x = -Math.PI / 2
+floor.position.y = -0.012
+scene.add(floor)
+
+function makePedTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512
+  const x = c.getContext('2d')
+  const g = x.createRadialGradient(256, 256, 10, 256, 256, 256)
+  g.addColorStop(0, '#46567a'); g.addColorStop(0.78, '#303b58'); g.addColorStop(0.9, '#262f46'); g.addColorStop(0.94, '#d8bd84'); g.addColorStop(0.96, '#f4e4bd'); g.addColorStop(0.98, '#8f7444'); g.addColorStop(1, '#1c2333')
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512)
+  x.strokeStyle = 'rgba(180,200,245,0.25)'; x.lineWidth = 2
+  x.beginPath(); x.arc(256, 256, 232, 0, Math.PI * 2); x.stroke()
+  const t = new T.a7(c)
+  if (T.S) t.colorSpace = T.S
+  return t
+}
+const pedMat = new T.M({ map: makePedTexture(), roughness: 0.55, metalness: 0.25 })
+
+// Shared NPR uniforms across all 5 characters so sliders adjust everyone together.
+const nprShared = createSharedNPRUniforms()
+const nprState = { mix: 1, sharp: 0.45, outline: 0.0, rim: 1.0 }
+function updateProjScale() {
+  const h = window.innerHeight * renderer.getPixelRatio()
+  nprShared.uProjScale.value = 2 * Math.tan((camera.fov * Math.PI / 180) / 2) / Math.max(1, h)
+}
+updateProjScale()
+
+const manifest = await fetch('./assets/silver-girls/manifest.json').then(r => r.json())
+const chars = manifest.characters
+const entries = []
+
+const cardsRoot = document.getElementById('cards')
+const cardsByIdx = []
+chars.forEach((c, idx) => {
+  const el = document.createElement('div')
+  el.className = 'card'
+  el.innerHTML = `<img src="${c.frontArt}" alt="${c.name}" onerror="this.style.visibility='hidden'">
+    <div class="meta">
+      <div class="name">${c.name}</div>
+      <div class="title">${c.title}</div>
+      <div class="swatches">${(c.palette || []).map(p => `<i style="background:${p}"></i>`).join('')}</div>
+    </div>`
+  el.addEventListener('click', () => focusSolo(idx))
+  cardsRoot.appendChild(el)
+  cardsByIdx[idx] = el
+  entries.push({ meta: c, loaded: false, outer: null, holder: null, player: null, materials: [], pedestal: null, outlineMeshes: [], boneByName: {} })
+
+  const np = document.createElement('div')
+  np.className = 'np'
+  np.textContent = `${c.name} · ${c.eyes || ''}`
+  np.style.display = 'none'
+  np.addEventListener('click', () => focusSolo(idx))
+  document.getElementById('nameplates').appendChild(np)
+  entries[idx].np = np
+})
+
+const cam = { yaw: 0, pitch: 0.06, dist: 6.0, target: new T.V(0, 0.9, 0) }
+const camGoal = { yaw: 0, pitch: 0.06, dist: 6.0, target: new T.V(0, 0.9, 0) }
+let mode = 'lineup'
+let focusIdx = 0
+let autoRotate = false
+let currentViewKind = 'lineup'
+let staggerMode = false
+let autoCycle = false
+let autoCycleTimer = 0
+let autoCycleIdx = 0
+const CYCLE_SEQUENCE = ['dance', 'wave', 'heart', 'spin', 'magic', 'jump', 'pose']
+
+function setViewPreset(kind) {
+  autoRotate = false
+  currentViewKind = kind
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === kind))
+  if (mode === 'lineup' || kind === 'lineup') {
+    camGoal.target.set(0, 0.9, 0)
+    camGoal.yaw = 0; camGoal.pitch = 0.05
+    camGoal.dist = lineupDistance()
+    currentViewKind = 'lineup'
+    return
+  }
+  const presets = {
+    front: [0, 0.04, 3.25, 0.9],
+    threeq: [0.55, 0.07, 3.25, 0.9],
+    side: [Math.PI / 2, 0.02, 3.2, 0.9],
+    back: [Math.PI, 0.04, 3.25, 0.9],
+    face: [0.06, 0.03, 0.86, 1.44]
+  }
+  const p = presets[kind] || presets.front
+  camGoal.yaw = p[0]; camGoal.pitch = p[1]; camGoal.dist = p[2]
+  camGoal.target.set(0, p[3], 0)
+}
+
+function updateViewOffset() {
+  const leftW = IS_CLEAN ? 0 : 258, rightW = IS_CLEAN ? 0 : 348
+  const centerX = leftW + Math.max(200, window.innerWidth - leftW - rightW) / 2
+  camera.setViewOffset(window.innerWidth, window.innerHeight, centerX - window.innerWidth / 2, 0, window.innerWidth, window.innerHeight)
+}
+updateViewOffset()
+
+function lineupDistance() {
+  const n = entries.filter(e => e.loaded).length || 5
+  const spacing = 1.22
+  const span = (n - 1) * spacing + 1.3
+  const leftW = IS_CLEAN ? 40 : 258, rightW = IS_CLEAN ? 40 : 348, topW = IS_CLEAN ? 90 : 78, botW = IS_CLEAN ? 80 : 56
+  const freeW = Math.max(320, window.innerWidth - leftW - rightW)
+  const freeH = Math.max(260, window.innerHeight - topW - botW)
+  const halfTan = Math.tan((camera.fov * Math.PI / 180) / 2)
+  const dW = span / ((freeW / window.innerWidth) * 2 * halfTan * camera.aspect)
+  const dH = 2.15 / ((freeH / window.innerHeight) * 2 * halfTan)
+  return Math.max(dW, dH)
+}
+
+function applyLayout() {
+  const loaded = entries.filter(e => e.loaded)
+  loaded.forEach((e, k) => {
+    if (!e.outer) return
+    if (mode === 'lineup') {
+      e.outer.visible = true
+      const n = loaded.length
+      const spacing = 1.22
+      e.outer.position.set((k - (n - 1) / 2) * spacing, 0, -Math.abs(k - (n - 1) / 2) * 0.12)
+      e.outer.rotation.y = 0
+      e.pedestal.visible = true
+      e.pedestal.position.set(e.outer.position.x, 0.002, e.outer.position.z)
+      e.np.style.display = 'block'
+    } else {
+      const isF = entries.indexOf(e) === focusIdx
+      e.outer.visible = isF
+      if (isF) { e.outer.position.set(0, 0, 0); e.outer.rotation.y = 0 }
+      e.pedestal.visible = isF
+      e.pedestal.position.set(0, 0.002, 0)
+      e.np.style.display = 'none'
+    }
+  })
+  cardsByIdx.forEach((el, i) => el.classList.toggle('active', mode === 'solo' && i === focusIdx))
+  document.getElementById('lineupBtn').classList.toggle('active', mode === 'lineup')
+}
+
+function focusSolo(idx) {
+  if (manualCtl.active) exitManual({ keepLayout: true })
+  mode = 'solo'
+  focusIdx = idx
+  autoCycle = false
+  applyLayout()
+  renderInfo()
+  setViewPreset('front')
+  cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+}
+
+document.getElementById('lineupBtn').addEventListener('click', () => goLineup())
+function goLineup() {
+  if (manualCtl.active) exitManual({ keepLayout: true })
+  mode = 'lineup'
+  autoCycle = false
+  applyLayout()
+  renderInfo()
+  setViewPreset('lineup')
+  cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+}
+
+let cmpKind = 'front'
+document.getElementById('cmpFront').addEventListener('click', () => { cmpKind = 'front'; updateCompareImg() })
+document.getElementById('cmpBack').addEventListener('click', () => { cmpKind = 'back'; updateCompareImg() })
+function updateCompareImg() {
+  document.getElementById('cmpFront').classList.toggle('active', cmpKind === 'front')
+  document.getElementById('cmpBack').classList.toggle('active', cmpKind === 'back')
+  const c = chars[focusIdx]
+  const el = document.getElementById('cmpImg')
+  if (c) el.src = cmpKind === 'front' ? c.frontArt : c.backArt
+}
+
+function activePlayers() {
+  if (mode === 'solo') {
+    const e = entries[focusIdx]
+    return e && e.player ? [e.player] : []
+  }
+  return entries.filter(e => e.player).map(e => e.player)
+}
+
+function playAll(name, opts = {}) {
+  if (manualCtl.active) exitManual({ skipIdle: true })
+  const targets = opts.indices ? opts.indices.map(i => entries[i]).filter(e => e && e.player) : entries.filter(e => e.player)
+  targets.forEach((e, k) => {
+    if (opts.phase !== undefined) {
+      e.player.play(name, opts.fade !== undefined ? opts.fade : 0)
+      e.player.paused = false
+      e.player.setPhase(opts.phase)
+      if (opts.pauseAfter) e.player.paused = true
+    } else {
+      e.player.play(name, opts.fade !== undefined ? opts.fade : 0.28)
+      if (staggerMode && !opts.noStagger) e.player.time = (k * 0.37 * (e.player.current?.duration || 1)) % (e.player.current?.duration || 1)
+    }
+  })
+  refreshUIActive()
+}
+
+function setNPR(props) {
+  if (props.mix !== undefined) nprState.mix = props.mix
+  if (props.sharp !== undefined) nprState.sharp = props.sharp
+  if (props.outline !== undefined) nprState.outline = props.outline
+  if (props.rim !== undefined) nprState.rim = props.rim
+  nprShared.uNprMix.value = nprState.mix
+  nprShared.uSharp.value = nprState.sharp
+  nprShared.uOutline.value = nprState.outline
+  nprShared.uRim.value = nprState.rim
+  entries.forEach(e => {
+    (e.outlineMeshes || []).forEach(om => { om.visible = nprState.outline > 0.05 && nprState.mix > 0.5 })
+  })
+  refreshUIActive()
+}
+
+function nprControlsHTML() {
+  return `
+    <div class="sec-label">NPR 二次元渲染 <span class="val" id="nprModeLabel">${nprState.mix > 0.5 ? '卡通色阶' : 'PBR 原图'}</span></div>
+    <div class="row-btns" style="margin-top:0">
+      <button class="b ${nprState.mix > 0.5 ? 'npr-on' : ''}" id="btnNprOn">✦ NPR 二次元</button>
+      <button class="b ${nprState.mix <= 0.5 ? 'active' : ''}" id="btnPbrOn">PBR 原图对比</button>
+    </div>
+    <div class="slider-row"><span>贴图锐化</span><input id="sSharp" type="range" min="0" max="1.2" step="0.02" value="${nprState.sharp}"><span class="sval" id="vSharp">${nprState.sharp.toFixed(2)}</span></div>
+    <div class="slider-row"><span>描边像素</span><input id="sOut" type="range" min="0" max="3" step="0.05" value="${nprState.outline}"><span class="sval" id="vOut">${nprState.outline.toFixed(2)}</span></div>
+    <div class="slider-row"><span>边缘光</span><input id="sRim" type="range" min="0" max="2" step="0.05" value="${nprState.rim}"><span class="sval" id="vRim">${nprState.rim.toFixed(2)}</span></div>
+  `
+}
+
+function bindNPRControls(panel) {
+  panel.querySelector('#btnNprOn')?.addEventListener('click', () => setNPR({ mix: 1 }))
+  panel.querySelector('#btnPbrOn')?.addEventListener('click', () => setNPR({ mix: 0 }))
+  panel.querySelector('#sSharp')?.addEventListener('input', ev => setNPR({ sharp: Number(ev.target.value) }))
+  panel.querySelector('#sOut')?.addEventListener('input', ev => setNPR({ outline: Number(ev.target.value) }))
+  panel.querySelector('#sRim')?.addEventListener('input', ev => setNPR({ rim: Number(ev.target.value) }))
+}
+
+function refreshUIActive() {
+  const panel = document.getElementById('infoPanel')
+  if (!panel || !panel.innerHTML) return
+  // Active clip buttons: in solo check focus player clip, in lineup check most common clip
+  const mainPlayer = mode === 'solo' ? entries[focusIdx]?.player : entries.find(e => e.player)?.player
+  const curName = mainPlayer?.current?.name || 'idle'
+  const labEl = panel.querySelector('#curClipLabel')
+  if (labEl) labEl.textContent = CLIP_LABEL[curName] || curName
+  panel.querySelectorAll('[data-clip]').forEach(b => b.classList.toggle('active', b.dataset.clip === curName))
+  panel.querySelectorAll('.js-manual-btn').forEach(b => {
+    b.classList.toggle('active', manualCtl.active)
+    b.textContent = manualCtl.active ? '🎮 退出实时操控 (Esc)' : '🎮 实时键盘操控 (WASD)'
+  })
+  const bStgText = panel.querySelector('#btnStagger')
+  if (bStgText) bStgText.textContent = staggerMode ? '✦ 错峰播放中' : '随机错峰'
+  const p = mode === 'solo' ? entries[focusIdx]?.player : mainPlayer
+  const pauseBtn = panel.querySelector('#btnPause')
+  if (pauseBtn && p) pauseBtn.textContent = p.paused ? '▶ 继续播放' : '⏸ 暂停'
+  const spd = panel.querySelector('#sSpeed')
+  if (spd && p && document.activeElement !== spd) spd.value = String(p.speed)
+  const spdV = panel.querySelector('#vSpeed')
+  if (spdV && p) spdV.textContent = p.speed.toFixed(1) + 'x'
+  const phase = panel.querySelector('#sPhase')
+  const phaseV = panel.querySelector('#vPhase')
+  if (phase && p && document.activeElement !== phase && !p.paused) {
+    const dur = p.current?.duration || 1
+    phase.value = String((p.time % dur) / dur)
+  }
+  if (phaseV && p) {
+    const dur = p.current?.duration || 1
+    phaseV.textContent = Math.round(((p.time % dur) / dur) * 100) + '%'
+  }
+  const sSharp = panel.querySelector('#sSharp')
+  if (sSharp && document.activeElement !== sSharp) sSharp.value = String(nprState.sharp)
+  const vSharp = panel.querySelector('#vSharp'); if (vSharp) vSharp.textContent = nprState.sharp.toFixed(2)
+  const sOut = panel.querySelector('#sOut'); if (sOut && document.activeElement !== sOut) sOut.value = String(nprState.outline)
+  const vOut = panel.querySelector('#vOut'); if (vOut) vOut.textContent = nprState.outline.toFixed(2)
+  const sRim = panel.querySelector('#sRim'); if (sRim && document.activeElement !== sRim) sRim.value = String(nprState.rim)
+  const vRim = panel.querySelector('#vRim'); if (vRim) vRim.textContent = nprState.rim.toFixed(2)
+  const bOn = panel.querySelector('#btnNprOn'), bOff = panel.querySelector('#btnPbrOn'), mLab = panel.querySelector('#nprModeLabel')
+  if (bOn) bOn.classList.toggle('npr-on', nprState.mix > 0.5)
+  if (bOff) bOff.classList.toggle('active', nprState.mix <= 0.5)
+  if (mLab) mLab.textContent = nprState.mix > 0.5 ? '卡通色阶' : 'PBR 原图'
+  const bStg = panel.querySelector('#btnStagger'); if (bStg) bStg.classList.toggle('active', staggerMode)
+  const bCyc = panel.querySelector('#btnAutoCycle'); if (bCyc) bCyc.classList.toggle('active', autoCycle)
+}
+
+function bindCommonActions(panel, isLineup) {
+  const stBox = panel.querySelector('#strideLib')
+  if (stBox) stBox.addEventListener('toggle', () => {
+    strideLibOpen = stBox.open
+    if (stBox.open) stBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+  panel.querySelectorAll('.js-manual-btn').forEach(b => b.addEventListener('click', () => toggleManual()))
+  panel.querySelectorAll('[data-clip]').forEach(b => {
+    b.addEventListener('click', () => {
+      autoCycle = false
+      if (isLineup) playAll(b.dataset.clip)
+      else playAll(b.dataset.clip, { indices: [focusIdx] })
+      refreshUIActive()
+    })
+  })
+  panel.querySelector('#btnAutoIdle')?.addEventListener('click', (ev) => {
+    autoIdleAfterOneshot = !autoIdleAfterOneshot
+    const btn = ev.currentTarget
+    btn.classList.toggle('active', autoIdleAfterOneshot)
+    btn.textContent = autoIdleAfterOneshot ? '✦ 演完自动回待机：开' : '演完自动回待机：关（演完定格）'
+  })
+  panel.querySelector('#btnPause')?.addEventListener('click', () => {
+    activePlayers().forEach(p => { p.paused = !p.paused })
+    refreshUIActive()
+  })
+  panel.querySelector('#btnStagger')?.addEventListener('click', () => {
+    staggerMode = !staggerMode
+    if (staggerMode) {
+      activePlayers().forEach((p, k) => {
+        if (p.current) p.time = (k * 0.37 * p.current.duration) % p.current.duration
+      })
+    }
+    refreshUIActive()
+  })
+  panel.querySelector('#sSpeed')?.addEventListener('input', ev => {
+    const s = Number(ev.target.value)
+    activePlayers().forEach(p => p.setSpeed(s))
+    refreshUIActive()
+  })
+  panel.querySelector('#sPhase')?.addEventListener('input', ev => {
+    const ph = Number(ev.target.value)
+    activePlayers().forEach(p => { p.paused = true; p.setPhase(ph) })
+    refreshUIActive()
+  })
+  panel.querySelectorAll('[data-view]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.view === 'auto') { autoRotate = !autoRotate; b.classList.toggle('active', autoRotate); return }
+      setViewPreset(b.dataset.view)
+      cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+    })
+  })
+}
+
+function renderInfo() {
+  const panel = document.getElementById('infoPanel')
+  if (IS_CLEAN) { panel.innerHTML = ''; return }
+  const actionGrid = CLIP_LIST.map(([k, label]) => `<button class="b" data-clip="${k}">${label}</button>`).join('')
+  const playbackRows = `
+    <div class="row-btns">
+      <button class="b" id="btnPause">⏸ 暂停</button>
+      <button class="b" id="btnStagger">${staggerMode ? '✦ 错峰播放中' : '随机错峰'}</button>
+    </div>
+    <div class="row-btns">
+      <button class="b${autoIdleAfterOneshot ? ' active' : ''}" id="btnAutoIdle" title="开启后，一次性 Stride 动作演完停留 0.6 秒自动回到甜美待机">${autoIdleAfterOneshot ? '✦ 演完自动回待机：开' : '演完自动回待机：关（演完定格）'}</button>
+    </div>
+    <div class="slider-row"><span>播放速度</span><input id="sSpeed" type="range" min="0.3" max="2" step="0.1" value="1"><span class="sval" id="vSpeed">1.0x</span></div>
+    <div class="slider-row"><span>动作相位</span><input id="sPhase" type="range" min="0" max="1" step="0.005" value="0"><span class="sval" id="vPhase">0%</span></div>
+  `
+  if (mode === 'lineup') {
+    panel.innerHTML = `
+      <div class="r-name">五人全员合影 <small>Silver 5</small></div>
+      <div class="r-sub">骨骼绑定 + 12 套原创 + 29 套 Stride 标准动作 + NPR 二次元渲染</div>
+      <div class="tags"><span class="tag npr">SkinnedMesh 蒙皮</span><span class="tag npr">裙摆/长发辅助骨</span><span class="tag npr">色阶卡通渲染</span></div>
+      <div class="sec-label">全员齐舞动作 <span class="val">5 人同步</span></div>
+      <div class="btn-grid">${actionGrid}</div>
+      ${playbackRows}
+      ${strideBoxHTML()}
+      <div class="row-btns">
+        <button class="b" id="btnAutoCycle">✦ 自动轮换节目</button>
+        <button class="b" data-view="auto" id="btnAuto">自动旋转镜头</button>
+      </div>
+      ${nprControlsHTML()}
+      <div class="sec-label">镜头与模式</div>
+      <div class="btn-grid">
+        <button class="b active" data-view="lineup">全员正面</button>
+        <button class="b" id="btnSolo1">单人细看</button>
+      </div>
+      <div class="sec-label">点左侧卡片进入单人，可调倍速/相位看细节</div>
+      <div class="tags">${chars.map(c => `<span class="tag">${c.name} · ${c.eyes}</span>`).join('')}</div>
+    `
+    bindCommonActions(panel, true)
+    bindNPRControls(panel)
+    panel.querySelector('#btnSolo1')?.addEventListener('click', () => focusSolo(focusIdx || 0))
+    panel.querySelector('#btnAutoCycle')?.addEventListener('click', () => {
+      autoCycle = !autoCycle; autoCycleTimer = 0
+      if (autoCycle) { playAll(CYCLE_SEQUENCE[autoCycleIdx % CYCLE_SEQUENCE.length], { noStagger: true }); autoCycleIdx++ }
+      refreshUIActive()
+    })
+  } else {
+    const c = chars[focusIdx]
+    panel.innerHTML = `
+      <div class="r-name">${c.name} <small>${c.en}</small></div>
+      <div class="r-sub">${c.title}</div>
+      <div class="tags"><span class="tag">${c.eyes}</span><span class="tag">${c.hair}</span><span class="tag npr">骨骼蒙皮</span></div>
+      <div class="sec-label">角色动作 <span class="val" id="curClipLabel">甜美待机</span></div>
+      <div class="btn-grid">${actionGrid}</div>
+      ${playbackRows}
+      ${strideBoxHTML()}
+      ${nprControlsHTML()}
+      <div class="sec-label">机位与展示</div>
+      <div class="row-btns"><button class="b manual-btn js-manual-btn" title="WASD/方向键奔跑移动 · Shift冲刺 · V慢走 · C蹲伏 · Space跳跃 · Q/E原地转45° · 鼠标拖拽环绕 · Esc退出">🎮 实时键盘操控 (WASD)</button></div>
+      <div class="btn-grid">
+        <button class="b active" data-view="front">正面</button>
+        <button class="b" data-view="threeq">3/4 侧</button>
+        <button class="b" data-view="side">侧面</button>
+        <button class="b" data-view="back">背面</button>
+        <button class="b" data-view="face">脸部特写</button>
+        <button class="b" data-view="auto" id="btnAuto">自动旋转</button>
+      </div>
+      <div class="dl-row">
+        <button class="b" id="btnCmp" style="flex:1.1">立绘对比</button>
+        <a class="dl alt" href="${c.glb}" download style="flex:1">下载带骨动画 GLB</a>
+      </div>
+      <div class="dl-row">
+        <a class="dl" href="./assets/silver-girls/raw/girl${c.id}-hunyuan-raw.glb" download style="flex:1">原版静态高模 GLB</a>
+        <button class="b" id="btnBackLineup" style="flex:1">返回合影</button>
+      </div>
+    `
+    bindCommonActions(panel, false)
+    bindNPRControls(panel)
+    panel.querySelector('#btnBackLineup').addEventListener('click', () => goLineup())
+    panel.querySelector('#btnCmp').addEventListener('click', e => {
+      const box = document.getElementById('compareBox')
+      box.classList.toggle('show')
+      e.target.classList.toggle('active', box.classList.contains('show'))
+      updateCompareImg()
+    })
+  }
+  updateCompareImg()
+  refreshUIActive()
+}
+
+// Pointer orbit & wheel zoom.
+let dragging = false, lastX = 0, lastY = 0
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId) })
+canvas.addEventListener('pointerup', () => { dragging = false })
+canvas.addEventListener('pointercancel', () => { dragging = false })
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return
+  const dx = e.clientX - lastX, dy = e.clientY - lastY
+  lastX = e.clientX; lastY = e.clientY
+  camGoal.yaw -= dx * 0.0075
+  camGoal.pitch = Math.max(-0.55, Math.min(1.2, camGoal.pitch + dy * 0.006))
+})
+canvas.addEventListener('wheel', e => {
+  e.preventDefault()
+  camGoal.dist = Math.max(0.35, Math.min(18, camGoal.dist * Math.exp(e.deltaY * 0.0012)))
+}, { passive: false })
+
+window.addEventListener('resize', () => {
+  updateViewOffset()
+  renderer.setSize(window.innerWidth, window.innerHeight)
+  camera.aspect = window.innerWidth / window.innerHeight
+  camera.updateProjectionMatrix()
+  updateProjScale()
+})
+
+// ---------------- Real-time keyboard controller (Stride-style) ----------------
+function ensureManualHud() {
+  if (manualHudEl) return manualHudEl
+  const el = document.createElement('div')
+  el.id = 'manualHud'
+  el.innerHTML = `
+    <div class="mh-title"><span id="mhTitle">🎮 实时操控</span><span style="font-size:11px;color:#9aa8c7">Esc 退出</span></div>
+    <div class="mh-keys">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 奔跑移动 · <kbd>Shift</kbd> 冲刺<br>
+      <kbd>V</kbd> 按住慢走 · <kbd>C</kbd> 按住蹲伏/蹲走 · <kbd>Space</kbd> 跳跃<br>
+      <kbd>Q</kbd><kbd>E</kbd> 原地左右转 45° · 拖拽鼠标环绕视角 · 滚轮缩放
+    </div>
+    <div class="mh-status" id="mhStatus">待机</div>
+    <div class="mh-btns">
+      <button data-mact="jump">跳跃</button>
+      <button data-mact="crouch">蹲伏切换</button>
+      <button data-mact="tl">左转45°</button>
+      <button data-mact="tr">右转45°</button>
+      <button data-mact="exit">退出</button>
+    </div>`
+  document.body.appendChild(el)
+  el.querySelectorAll('[data-mact]').forEach(b => {
+    b.addEventListener('click', () => {
+      const a = b.dataset.mact
+      if (a === 'exit') exitManual()
+      else if (a === 'jump') manualTriggerJump()
+      else if (a === 'crouch') manualCtl.crouchToggle = !manualCtl.crouchToggle
+      else if (a === 'tl') manualCtl.headingGoal += Math.PI / 4
+      else if (a === 'tr') manualCtl.headingGoal -= Math.PI / 4
+    })
+  })
+  manualHudEl = el
+  return el
+}
+
+function toggleManual() {
+  if (manualCtl.active) exitManual()
+  else startManual()
+}
+
+function startManual() {
+  if (manualCtl.active) return
+  if (mode !== 'solo') focusSolo(focusIdx >= 0 ? focusIdx : 0)
+  const idx = focusIdx
+  const e = entries[idx]
+  if (!e || !e.player || !e.outer) return
+  manualCtl.active = true
+  manualCtl.idx = idx
+  manualCtl.keys.clear()
+  manualCtl.heading = 0
+  manualCtl.headingGoal = 0
+  manualCtl.crouchToggle = false
+  manualCtl.jumpTimer = 0
+  manualCtl.gait = ''
+  autoCycle = false
+  autoRotate = false
+  staggerMode = false
+  e.outer.position.set(0, 0, 0)
+  e.outer.rotation.y = 0
+  if (e.pedestal) e.pedestal.visible = false
+  if (e.np) e.np.style.display = 'none'
+  // Camera behind character (character faces +Z at heading 0; camera yaw=PI puts camera at -Z looking +Z)
+  camGoal.yaw = Math.PI
+  camGoal.pitch = 0.20
+  camGoal.dist = 3.4
+  camGoal.target.set(0, 1.0, 0)
+  cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+  e.player.play('st_idle', 0.2)
+  e.player.setPaused(false)
+  const hud = ensureManualHud()
+  hud.style.display = 'block'
+  const tEl = hud.querySelector('#mhTitle')
+  if (tEl) tEl.textContent = `🎮 实时操控 · ${e.meta.name}`
+  refreshUIActive()
+}
+
+function exitManual(opts = {}) {
+  if (!manualCtl.active) return
+  manualCtl.active = false
+  manualCtl.keys.clear()
+  const e = entries[manualCtl.idx]
+  if (e && e.player) e.player.setSpeed(1)
+  if (!opts.keepLayout) {
+    applyLayout()
+    if (mode === 'solo') setViewPreset('front')
+    cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+  }
+  if (e && e.player && !opts.skipIdle) {
+    e.player.play('idle', 0.3)
+    e.player.setSpeed(1)
+    e.player.setPaused(false)
+  }
+  if (manualHudEl) manualHudEl.style.display = 'none'
+  refreshUIActive()
+}
+
+function manualTriggerJump() {
+  if (!manualCtl.active) return
+  if (manualCtl.jumpTimer <= 0.15) manualCtl.jumpTimer = 1.15
+}
+
+function manualIsCrouch() {
+  return manualCtl.keys.has('KeyC') || manualCtl.crouchToggle
+}
+
+window.addEventListener('keydown', ev => {
+  if (!manualCtl.active) return
+  // Allow Esc always
+  if (ev.code === 'Escape') {
+    ev.preventDefault()
+    exitManual()
+    return
+  }
+  const tag = document.activeElement ? document.activeElement.tagName : ''
+  if (tag === 'INPUT' && document.activeElement.type === 'text') return
+  const moveCodes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyQ', 'KeyE', 'KeyC', 'KeyV', 'ShiftLeft', 'ShiftRight']
+  if (moveCodes.includes(ev.code)) ev.preventDefault()
+  if (ev.repeat) { manualCtl.keys.add(ev.code); return }
+  manualCtl.keys.add(ev.code)
+  if (ev.code === 'Space') manualTriggerJump()
+  else if (ev.code === 'KeyQ') manualCtl.headingGoal += Math.PI / 4
+  else if (ev.code === 'KeyE') manualCtl.headingGoal -= Math.PI / 4
+})
+window.addEventListener('keyup', ev => { manualCtl.keys.delete(ev.code) })
+window.addEventListener('blur', () => { manualCtl.keys.clear() })
+
+function angleDiffRad(a, b) {
+  // shortest signed angle from a to b in [-PI, PI]
+  let d = (b - a) % (Math.PI * 2)
+  if (d > Math.PI) d -= Math.PI * 2
+  if (d < -Math.PI) d += Math.PI * 2
+  return d
+}
+
+function updateManual(dt) {
+  if (!manualCtl.active) return
+  const e = entries[manualCtl.idx]
+  if (!e || !e.player || !e.outer) { exitManual({ skipIdle: true }); return }
+  const k = manualCtl.keys
+
+  // Camera-relative ground move vector: camera sits at target + (sin(yaw), ..., cos(yaw))*dist looking toward target
+  const yaw = cam.yaw
+  const camFwdX = -Math.sin(yaw), camFwdZ = -Math.cos(yaw)
+  const camRightX = Math.cos(yaw), camRightZ = -Math.sin(yaw)
+  let ix = 0, iz = 0
+  if (k.has('KeyW') || k.has('ArrowUp')) iz += 1
+  if (k.has('KeyS') || k.has('ArrowDown')) iz -= 1
+  if (k.has('KeyD') || k.has('ArrowRight')) ix += 1
+  if (k.has('KeyA') || k.has('ArrowLeft')) ix -= 1
+  let mx = camFwdX * iz + camRightX * ix
+  let mz = camFwdZ * iz + camRightZ * ix
+  const mlen = Math.hypot(mx, mz)
+  if (mlen > 1e-6) { mx /= mlen; mz /= mlen }
+
+  const crouch = manualIsCrouch()
+  const sprint = k.has('ShiftLeft') || k.has('ShiftRight')
+  const walk = k.has('KeyV') || k.has('ControlLeft') || k.has('ControlRight')
+
+  let moveSpeed = 0
+  let spec = null
+  if (crouch) {
+    moveSpeed = mlen > 1e-6 ? MANUAL_GAIT_SPEC.cwalk.speed : 0
+    spec = mlen > 1e-6 ? MANUAL_GAIT_SPEC.cwalk : null
+  } else if (mlen > 1e-6) {
+    spec = sprint ? MANUAL_GAIT_SPEC.sprint : (walk ? MANUAL_GAIT_SPEC.walk : MANUAL_GAIT_SPEC.run)
+    moveSpeed = spec.speed
+  }
+
+  const pos = e.outer.position
+  // Jump handling: fixed window plays st_jump and locks gait switch until landing window ends
+  let wantClip = 'st_idle'
+  let wantPSpeed = 1.0
+  let stateLabel = '待机'
+
+  if (manualCtl.jumpTimer > 0) {
+    manualCtl.jumpTimer -= dt
+    wantClip = 'st_jump'
+    wantPSpeed = 1.0
+    // small forward drift during jump if direction held
+    const drift = mlen > 1e-6 ? 2.1 : 1.0
+    const jx = mlen > 1e-6 ? mx : Math.sin(manualCtl.heading)
+    const jz = mlen > 1e-6 ? mz : Math.cos(manualCtl.heading)
+    pos.x += jx * drift * dt
+    pos.z += jz * drift * dt
+    if (mlen > 1e-6) {
+      const mh = Math.atan2(mx, mz)
+      manualCtl.heading += angleDiffRad(manualCtl.heading, mh) * Math.min(1, 8 * dt)
+    }
+    stateLabel = '跳跃'
+  } else if (mlen > 1e-6) {
+    wantClip = spec.clip
+    wantPSpeed = Math.min(1.6, Math.max(0.45, moveSpeed * spec.dur / spec.stride))
+    pos.x += mx * moveSpeed * dt
+    pos.z += mz * moveSpeed * dt
+    const mh = Math.atan2(mx, mz)
+    manualCtl.heading += angleDiffRad(manualCtl.heading, mh) * Math.min(1, 14 * dt)
+    manualCtl.headingGoal = manualCtl.heading
+    stateLabel = crouch ? '蹲走' : (sprint ? '疾速冲刺' : (walk ? '慢走' : '奔跑'))
+  } else {
+    if (crouch) { wantClip = 'st_crouchIdle'; stateLabel = '蹲伏待机' }
+    else { wantClip = 'st_idle'; stateLabel = '待机' }
+    const dGoal = angleDiffRad(manualCtl.heading, manualCtl.headingGoal)
+    const maxStep = 6.0 * dt
+    const stp = Math.max(-maxStep, Math.min(maxStep, dGoal))
+    manualCtl.heading += stp
+    manualCtl.headingGoal -= 0
+  }
+  // keep headingGoal synced when idle finished turning so no residual drift
+  if (Math.abs(angleDiffRad(manualCtl.heading, manualCtl.headingGoal)) < 0.01) manualCtl.headingGoal = manualCtl.heading
+
+  // Stage soft boundary: keep within radius 8.5m of stage center (floor radius 11m)
+  const r = Math.hypot(pos.x, pos.z)
+  if (r > 8.5) { pos.x *= 8.5 / r; pos.z *= 8.5 / r }
+
+  e.outer.rotation.y = manualCtl.heading
+  if (e.player.current && e.player.current.name !== wantClip) {
+    e.player.play(wantClip, wantClip === 'st_jump' ? 0.12 : 0.18)
+  }
+  e.player.paused = false
+  e.player.speed = wantPSpeed
+
+  // Camera follows character target smoothly (yaw/pitch/dist remain user-controllable via mouse)
+  camGoal.target.set(pos.x, 1.0, pos.z)
+  camGoal.pitch = Math.max(0.05, Math.min(0.85, camGoal.pitch))
+
+  if (manualHudEl) {
+    const sEl = manualHudEl.querySelector('#mhStatus')
+    if (sEl) sEl.textContent = `${stateLabel} · ${moveSpeed.toFixed(2)} m/s · 位置 (${pos.x.toFixed(2)}, ${pos.z.toFixed(2)})`
+  }
+}
+
+// Load rigged models in parallel
+let loadedCount = 0
+window.__girlLoadErrors = {}
+const loadResults = await Promise.all(chars.map(async (c, idx) => {
+  try {
+    const res = await loadStaticGlb(c.glb, { metalness: 0.05, roughness: 0.88, npr: true, nprShared, outline: true })
+    const rawH = res.size.y || 1
+    const s = 1.72 / rawH
+    const holder = new T.G()
+    res.group.scale.setScalar(s)
+    res.group.position.set(-res.center.x * s, -res.min.y * s, -res.center.z * s)
+    holder.add(res.group)
+
+    const outer = new T.G()
+    outer.add(holder)
+    scene.add(outer)
+
+    const ped = new T.c(new T.q(0.58, 72), pedMat)
+    ped.rotation.x = -Math.PI / 2
+    scene.add(ped)
+
+    const player = new ClipPlayer(res.bones, res.clips)
+    player.onFinish = (pl) => {
+      const cl = pl.current
+      setTimeout(() => {
+        if (autoIdleAfterOneshot && pl.current === cl && cl.loop === false) {
+          pl.play('idle', 0.45)
+          refreshUIActive()
+        }
+      }, 600)
+    }
+    player.play('idle', 0)
+
+    Object.assign(entries[idx], {
+      loaded: true, outer, holder, materials: res.materials, pedestal: ped,
+      player, isRigged: res.isRigged, skinnedMeshes: res.skinnedMeshes,
+      outlineMeshes: res.outlineMeshes, boneByName: res.boneByName,
+      boneCount: res.bones.length, clipCount: res.clips.length
+    })
+    loadedCount++
+    document.getElementById('loadText').textContent = `已加载 ${loadedCount}/${chars.length} 位角色（骨骼动画就绪）…`
+    return true
+  } catch (e) {
+    window.__girlLoadErrors[idx] = String((e && e.stack) || e)
+    console.warn('Model load failed', c.name, e)
+    return false
+  }
+}))
+
+mode = loadedCount >= 3 ? 'lineup' : 'solo'
+focusIdx = Math.max(0, entries.findIndex(e => e.loaded))
+
+// Apply URL params for deep links & deterministic test screenshots
+const urlSolo = params.get('solo')
+if (urlSolo !== null && entries[Number(urlSolo)]?.loaded) { mode = 'solo'; focusIdx = Number(urlSolo) }
+applyLayout()
+renderInfo()
+if (urlSolo !== null) { mode = 'solo'; applyLayout(); renderInfo(); setViewPreset(params.get('view') || 'front') }
+else setViewPreset(params.get('view') || (mode === 'lineup' ? 'lineup' : 'front'))
+cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+
+if (params.get('npr') === '0') setNPR({ mix: 0 })
+if (params.get('sharp') !== null) setNPR({ sharp: Number(params.get('sharp')) })
+if (params.get('outline') !== null) setNPR({ outline: Number(params.get('outline')) })
+const urlClip = params.get('clip')
+if (urlClip) playAll(urlClip, { fade: 0 })
+if (params.get('phase') !== null) {
+  const ph = Number(params.get('phase'))
+  entries.forEach(e => { if (e.player) { e.player.paused = true; e.player.setPhase(ph) } })
+}
+setNPR({}) // sync outline visibility & uniforms at startup
+document.getElementById('loading').classList.add('hide')
+refreshUIActive()
+
+let lastNow = performance.now()
+let uiTick = 0
+function frame() {
+  const now = performance.now()
+  const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000))
+  lastNow = now
+
+  if (autoRotate) camGoal.yaw += dt * 0.45
+  if (autoCycle) {
+    autoCycleTimer += dt
+    if (autoCycleTimer > 5.2) {
+      autoCycleTimer = 0
+      playAll(CYCLE_SEQUENCE[autoCycleIdx % CYCLE_SEQUENCE.length])
+      autoCycleIdx++
+    }
+  }
+
+  updateManual(dt)
+  entries.forEach(e => {
+    if (e.player) e.player.update(dt)
+    if (e.holder && !manualCtl.active) e.holder.rotation.y = 0
+  })
+
+  const k = 1 - Math.pow(0.001, dt) // framerate-independent damping (~0.11 at 60fps)
+  cam.yaw += (camGoal.yaw - cam.yaw) * k
+  cam.pitch += (camGoal.pitch - cam.pitch) * k
+  cam.dist += (camGoal.dist - cam.dist) * k
+  cam.target.lerp(camGoal.target, k)
+
+  camera.position.set(
+    cam.target.x + cam.dist * Math.sin(cam.yaw) * Math.cos(cam.pitch),
+    cam.target.y + cam.dist * Math.sin(cam.pitch),
+    cam.target.z + cam.dist * Math.cos(cam.yaw) * Math.cos(cam.pitch)
+  )
+  camera.lookAt(cam.target.x, cam.target.y, cam.target.z)
+  scene.updateMatrixWorld(true)
+  renderer.render(scene, camera)
+
+  if (mode === 'lineup') {
+    const v = new T.V()
+    entries.forEach(e => {
+      if (!e.outer || !e.outer.visible || !e.np) return
+      v.set(e.outer.position.x, 0.05, e.outer.position.z + 0.45).project(camera)
+      const sx = (v.x * 0.5 + 0.5) * window.innerWidth
+      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight
+      if (sy > 40 && sy < window.innerHeight - 35 && sx > 0 && sx < window.innerWidth) {
+        e.np.style.left = sx + 'px'; e.np.style.top = sy + 'px'; e.np.style.visibility = 'visible'
+      } else e.np.style.visibility = 'hidden'
+    })
+  }
+  uiTick += dt
+  if (uiTick > 0.12) { uiTick = 0; refreshUIActive() }
+  requestAnimationFrame(frame)
+}
+frame()
+
+// Debug & automation hooks
+window.girlsLab = {
+  ready: true,
+  loadedCount,
+  clipsList: CLIP_LIST.map(([k, label]) => ({ name: k, label })),
+  mode: () => mode,
+  focus: i => focusSolo(i),
+  lineup: () => goLineup(),
+  view: k => setViewPreset(k),
+  manual: () => {
+    const e = entries[manualCtl.idx]
+    return { active: manualCtl.active, idx: manualCtl.idx, heading: manualCtl.heading, jumpTimer: manualCtl.jumpTimer, x: e && e.outer ? e.outer.position.x : 0, z: e && e.outer ? e.outer.position.z : 0, clip: e && e.player && e.player.current ? e.player.current.name : null, speed: e && e.player ? e.player.speed : 0, crouch: manualIsCrouch() }
+  },
+  startManual: () => startManual(),
+  stopManual: () => exitManual(),
+  playClip: (name, opts = {}) => {
+    if (opts && typeof opts === 'object' && opts.indices) playAll(name, opts)
+    else playAll(name, { fade: 0, ...(opts || {}) })
+    refreshUIActive()
+    return true
+  },
+  setPhase: p => {
+    entries.forEach(e => { if (e.player) { e.player.paused = true; e.player.setPhase(p) } })
+    refreshUIActive()
+    scene.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+  },
+  setPaused: p => { entries.forEach(e => e.player && e.player.setPaused(p)) },
+
+  setSpeed: s => { entries.forEach(e => e.player && e.player.setSpeed(s)) },
+  setNPR: p => { setNPR(p || {}); scene.updateMatrixWorld(true); renderer.render(scene, camera) },
+  bonePose: (i, boneName) => {
+    const e = entries[i]
+    if (!e || !e.boneByName || !e.boneByName[boneName]) return null
+    const b = e.boneByName[boneName]
+    return { q: [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], p: [b.position.x, b.position.y, b.position.z], clip: e.player?.current?.name, time: e.player?.time, paused: e.player?.paused, loop: e.player?.current?.loop }
+  },
+  modelInfo: () => entries.map(e => ({
+    loaded: e.loaded, isRigged: !!e.isRigged, boneCount: e.boneCount || 0,
+    clipCount: e.clipCount || 0, skinnedMeshes: (e.skinnedMeshes || []).length,
+    outlines: (e.outlineMeshes || []).length,
+    clip: e.player ? e.player.current?.name : null,
+    time: e.player ? e.player.time : 0,
+    outlineVisible: (e.outlineMeshes || []).some(om => om.visible)
+  })),
+  bonePos: (charIdx, boneName) => {
+    const b = entries[charIdx]?.boneByName?.[boneName]
+    if (!b) return null
+    const v = b.getWorldPosition(new T.V())
+    return [v.x, v.y, v.z]
+  },
+  handPosLocal: (charIdx, side = '_L') => {
+    const e = entries[charIdx]
+    const b = e?.boneByName?.['Hand' + side]
+    if (!b || !e.holder) return null
+    e.holder.updateMatrixWorld(true)
+    const v = b.getWorldPosition(new T.V())
+    // Convert into outer group local coordinates so lineup offsets don't matter
+    const inv = e.outer.matrixWorld.clone().invert()
+    v.applyMatrix4(inv)
+    return [v.x, v.y, v.z]
+  },
+  snap: (k) => {
+    if (k) setViewPreset(k)
+    cam.yaw = camGoal.yaw; cam.pitch = camGoal.pitch; cam.dist = camGoal.dist; cam.target.copy(camGoal.target)
+    entries.forEach(e => {
+      if (e.holder) e.holder.rotation.y = 0
+      if (e.player) e.player.update(0)
+    })
+    scene.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+    return true
+  },
+  toggleCompare: show => {
+    const box = document.getElementById('compareBox')
+    box.classList.toggle('show', show)
+    updateCompareImg()
+  },
+  lookAt: (charIdx, localTarget, dist, yaw = 0, pitch = 0.05) => {
+    if (mode !== 'solo' || focusIdx !== charIdx) focusSolo(charIdx)
+    const e = entries[charIdx]
+    if (!e || !e.outer) return false
+    autoRotate = false
+    e.outer.updateMatrixWorld(true)
+    const tw = new T.V(localTarget[0], localTarget[1], localTarget[2]).applyMatrix4(e.outer.matrixWorld)
+    camGoal.target.copy(tw); camGoal.dist = dist; camGoal.yaw = yaw; camGoal.pitch = pitch
+    cam.target.copy(tw); cam.dist = dist; cam.yaw = yaw; cam.pitch = pitch
+    entries.forEach(en => { if (en.player) en.player.update(0) })
+    scene.updateMatrixWorld(true)
+    camera.position.set(
+      tw.x + dist * Math.sin(yaw) * Math.cos(pitch),
+      tw.y + dist * Math.sin(pitch),
+      tw.z + dist * Math.cos(yaw) * Math.cos(pitch)
+    )
+    camera.lookAt(tw.x, tw.y, tw.z)
+    renderer.render(scene, camera)
+    return true
+  },
+  lookAtWorld: (targetWorld, dist, yaw = 0, pitch = 0.05) => {
+    const tw = { x: targetWorld[0], y: targetWorld[1], z: targetWorld[2] }
+    autoRotate = false
+    camGoal.target.set(targetWorld[0], targetWorld[1], targetWorld[2]); camGoal.dist = dist; camGoal.yaw = yaw; camGoal.pitch = pitch
+    cam.target.copy(camGoal.target); cam.dist = dist; cam.yaw = yaw; cam.pitch = pitch
+    scene.updateMatrixWorld(true)
+    entries.forEach(en => { if (en.player) en.player.update(0) })
+    scene.updateMatrixWorld(true)
+    camera.position.set(
+      tw.x + dist * Math.sin(yaw) * Math.cos(pitch),
+      tw.y + dist * Math.sin(pitch),
+      tw.z + dist * Math.cos(yaw) * Math.cos(pitch)
+    )
+    camera.lookAt(tw.x, tw.y, tw.z)
+    renderer.render(scene, camera)
+    return true
+  }
+}
+window.girlsReady = true
+</script>
+</body>
+</html>

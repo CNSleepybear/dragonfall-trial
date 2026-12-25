@@ -1,5 +1,5 @@
 import {record,forms,X} from './trial.js'
-const names=['绫夜','白凛','烬羽','沧衡'],paths=['守心','燃魂']
+const names=['薇尔拉','露克丝','赤璃','月眠','青栀'],paths=['守心','燃魂']
 const choices='<div class="vows"><section><b>守　 /　守心</b>回 28 灯火，每阶段抵挡一次风袭</section><section><b>燃　 /　燃魂</b>献出最多 18 灯火，伤害提高 18%</section></div>'
 export function menu(panel,btn,cast){
  const cards=[2,0,1,3].map(i=>{
