@@ -76,7 +76,8 @@
 ### 验证与复现脚本
 
 - 一键复现主游戏 bundle 集成补丁（自带原 bundle 干净备份与 SRI 重算）：`python tools/integrate_silver_main.py`（注意：若重跑此脚本，不会触碰独立页 `silver-play.html` / `silver-codex.html`）。
-- `npm test`：9 项离线回归全过（含 5 人各自战技/普攻/弹反模拟、双人 `[0,4]` 协战检查，以及白银五姬动作映射/命中相位重映射纯函数单测 `tests/silver-actions.mjs`）。
+- `npm test`：13 项离线回归全过（含 5 人各自战技/普攻/弹反模拟、双人 `[0,4]` 协战、白银五姬动作映射纯函数单测，以及纸鸢追踪 `lanterns.mjs`、光照雾场渲染 `vale-render.mjs` 和零传送零无敌纯输入双路线通关模拟 `crossing.mjs` 及 `crossing.mjs --lanterns`）。
+- `npm run test:all`：一键串行执行 **24 次全量玩法回归**（13 项离线测试 + 5 个浏览器端到端套件 + 8077 临时服务下的 `ik-check`、4 角色 `contact-check` 移动端手势、`main-motion` 战斗与缩放校验）；自动清理临时服务并只还原本次运行前原本干净的测试截图文件，不覆盖已有未提交改动。
 - `npm run test:silver-actions`：五少女动作打磨专项（离线映射单测 + 主游戏真实骨骼浏览器测试：交叉淡入衰减首帧硬切跳变、刀尖线速度峰值实测对齐模拟伤害帧（误差 <5ms）、刀光仅命中窗口激活且收势归零、薇尔拉 4 段战技 4 个真实挥剑剪辑、按 `dodgeYaw-yaw` 的前后左右闪避、锁定侧移/倒放后退步态、喝药药瓶到嘴+仰头+治疗时刻辉光与米制尺寸校验、倒地救起 `ual_getup` 衔接、前闪 `ual_slide` 等）；验收胶片 `stills/combat-filmstrips-attacks.jpg` 与 `stills/combat-filmstrips-reactions.jpg`）。
 - `npm run test:main-silver`：主游戏换角 + 老 NPC 浏览器端到端（5 人选人卡、青栀主城 3D 渲染/W/J/Q 实战、4 个 NPC 名牌与气泡、切场景池释放、风鸣原站位、故人图鉴 SRI 与 4 标签、零 pageerror/console error/HTTP ≥400）。
 - `npm run test:main-silver-extra`：双人同行两少女同屏、风鸣原覆盖层单例与去重、绸廊挑战菜单与进入验证。

@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node server.cjs",
     "start": "node server.cjs",
-    "test": "node tests/rig.mjs && node tests/face.mjs && node tests/vitality.mjs && node tests/sword.mjs && node tests/ik.mjs && node tests/vale.mjs && node tests/duel.mjs && node tests/silver.mjs && node tests/silver-actions.mjs",
+    "test": "node tests/rig.mjs && node tests/face.mjs && node tests/vitality.mjs && node tests/sword.mjs && node tests/ik.mjs && node tests/vale.mjs && node tests/duel.mjs && node tests/silver.mjs && node tests/silver-actions.mjs && node tests/lanterns.mjs && node tests/vale-render.mjs && node tests/crossing.mjs && node tests/crossing.mjs --lanterns",
+    "test:all": "node tools/run_full_gameplay_regression.mjs",
     "test:silver-actions": "node tests/silver-actions.mjs && node tests/silver-actions-browser.mjs",
     "capture:motion": "node tools/motion-compare.mjs",
     "compose:motion": "python tools/compose-motion.py",
