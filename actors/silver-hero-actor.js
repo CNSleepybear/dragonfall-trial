@@ -66,7 +66,6 @@ export async function preloadSilverHeroes(team = HERO_PROFILES.map((_,i) => i)) 
     pending.set(heroIdx, load)
     return load
   }))
-  if (typeof window !== 'undefined') window.__silverMainPool = pool
   return true
 }
 
@@ -359,11 +358,15 @@ class SilverMainHero {
       }
     }
 
-    player.loopStrafe = plan.kind === 'loco'
+    const travel = plan.kind === 'loco' && player.isStep(plan.clip)
     const clipObj = player.clips[plan.clip]
     const dur = clipObj?.duration || 1
     if (!clipObj) return
-    if (player.current !== clipObj) { player.play(plan.clip, plan.fade); this.sa.trail?.breakChain?.() }
+    if (player.current !== clipObj || player.loopStrafe !== travel) {
+      if (player.loopStrafe) this._locoPhase = player.travelPhase(this._locoPhase)
+      player.play(plan.clip, plan.fade, travel)
+      this.sa.trail?.breakChain?.()
+    }
 
     let clipTime = 0
     if (plan.airLoop) {

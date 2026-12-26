@@ -1,3 +1,4 @@
+import {chooseFoe,lockView} from '../silver/framing.js'
 import * as T from '../l-BkoRo2O1y41P.js'
 import { getSoftDotTexture } from '../silver/vfx.js'
 import { SilverGame } from '../silver/game.js'
@@ -30,20 +31,16 @@ export async function enter(canvas,id){
   game.npr.rim=1.5
   game.drop=d.lost?.zone===r.zone?d.lost:null
   game.omen=new Omens(game.scene,r,game.drop)
-  game.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))
   game.camera.fov=51;game.camera.updateProjectionMatrix()
   game.nprShared.uSceneLight.value=[.96,.77,.68][r.zone]
-  window.__silverGame=game
   await game.loadAll()
   game.start({charIdx:r.hero,allyCount:0})
-  window.__silverReady=true
 }
 
 export class Watch extends SilverGame {
   _renderSelectCards(){}
   _buildPartyBar(){}
   _buildStaticUI(){bindWatch(this)}
-  toggleActionDrawer(){}
   switchTo(){return false}
   cycleCharacter(){this.toggleLock()}
   get hero(){return this.units[this.activeIdx]}
@@ -140,7 +137,7 @@ export class Watch extends SilverGame {
       for(const [kind,x,z] of group)this.spawn(kind,x,z)
       banner(this.waves?'二 · 燃灯':'一 · 入境',this.waves?'已获「'+blessings[r.route[0]]+'」':'清场后前往任一遗灯选择路线')
     }
-    if(this.autoLock)this.lock=this._nearestEnemy(this.hero.x,this.hero.z)
+    if(this.autoLock)this.lock=chooseFoe(this)
   }
   siegePack(){
     const i=this.pack++,n=i===0?3:i<4?2:3
@@ -200,30 +197,19 @@ export class Watch extends SilverGame {
   // to the camera. Only move the camera after the player's attack is sampled.
   toggleLock(){
     this.autoLock=!this.autoLock
-    this.lock=this.autoLock?this._nearestEnemy(this.hero.x,this.hero.z):null
+    this.lock=this.autoLock?chooseFoe(this):null
     this.toast(this.autoLock?'锁定开启':'自由视角',.85)
   }
+  cycleTarget(direction){
+    if(this.mode!=='playing'||this.finishLeft>0)return
+    const target=chooseFoe(this,direction)
+    if(!target||target===this.lock)return
+    this.autoLock=true
+    this.lock=target
+    this.orbitVelocity=0
+  }
   _updateCamera(dt){
-    if(this.mode==='playing'&&this.autoLock&&this.waveActive){
-      const u=this.hero
-      if(!this.lock?.hp)this.lock=this._nearestEnemy(u.x,u.z)
-      if(this.lock){
-        const d=gap(u,this.lock)
-        const a=Math.atan2(u.x-this.lock.x,u.z-this.lock.z)
-        this.camYaw=approachAngle(this.camYaw,a,dt*(d<3?5:3))
-        const pitch=.16+.24*Math.min(1,4/Math.max(1,d))+.22*(this.crowding||0)
-        this.camPitch+=(pitch-this.camPitch)*(1-Math.exp(-dt*3))
-      }
-    }
-    if(this.camera&&this.mode==='playing'&&dt>0){
-      const a=this.hero.atk
-      const dolly=a?.execute&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      const target=(this.baseFov||51)-(dolly?8*Math.sin(Math.PI*a.t/a.dur):0)
-      if(Math.abs(this.camera.fov-target)>.015){
-        this.camera.fov+=(target-this.camera.fov)*(1-Math.exp(-dt*14))
-        this.camera.updateProjectionMatrix()
-      }
-    }
+    lockView(this,dt)
     super._updateCamera(dt)
   }
   _softFaceTarget(u,range=5.6){
@@ -438,7 +424,7 @@ export class Watch extends SilverGame {
       const dur=1.02,marker=GIRL_ATTACK_MARKERS[u.profile.id]?.[name]??.36
       u.yaw=Math.atan2(e.x-u.x,e.z-u.z)
       u.inv=Math.max(u.inv,.42);u.lockMove=.2;u.parryT=0;u.comboGraceT=0
-      u.emote=null;this.link=null;e.executed=true
+      this.link=null;e.executed=true
       u.atk={kind:'heavy',execute:e,sub:name,clipName:name,t:0,dur,hits:[dur*marker],done:new Set(),stage:0,
         dmg:224*u.profile.atk,poise:0,step:Math.min(1.28,Math.max(0,gap(u,e)-1.28)),
         arc:1.08,range:3.05,trailColor:0xffe6a6}

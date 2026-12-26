@@ -3,6 +3,7 @@
 // Backs up originals once to assets/silver-girls/raw/pre_cb_ik_rebake/.
 // After packing, reloads each GLB and measures physical blade/staff-tip velocity peak phases per girl
 // to emit actors/silver-clip-markers.js for exact per-character hit-frame alignment.
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -113,6 +114,7 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+  await labs(page)
   page.setDefaultTimeout(0)
   await page.goto(`http://127.0.0.1:${PORT}/expression-lab.html`, { waitUntil: 'domcontentloaded' })
 

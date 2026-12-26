@@ -202,7 +202,10 @@ async function init(){
    if(c==='KeyP')$('study').click()
     if(c==='KeyB'&&reel.active){button39.click();return}
     if(c==='KeyT'&&reel.active){sword.click();return}
-   if(c==='F7')view.resetHistory()
+   if(c==='F7'){e.preventDefault();toggle37();view.resetHistory()}
+   if(c==='F8'){e.preventDefault();light.toggle()}
+   if(c==='F9'){e.preventDefault();light.detail()}
+   if(c==='F10'){e.preventDefault();light.finish()}
    if(c==='Digit0')$('play').click()
    if(c==='Period'&&reel.active)$('advance').click()
    if(c==='F7'||c==='F8'||c==='F9'||c==='F10'){sync();dirty=true}

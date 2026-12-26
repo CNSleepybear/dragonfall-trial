@@ -1,4 +1,5 @@
 // Close-up verification sheet for detail polish: straight thrust blade axis, skirt/hair follow, smooth ribbon trails.
+import { instrument } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -13,6 +14,7 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await instrument(page)
   page.setDefaultTimeout(120000)
   page.on('pageerror', e => console.error('PAGEERROR:', e.message))
   await page.goto(BASE + '/credits.html', { waitUntil: 'domcontentloaded' })

@@ -60,6 +60,26 @@ assert.equal(w.ground,ground)
 assert.equal(w.constrain,constrain)
 const floors=w.root.children.filter(o=>o.name==='烬潮原 • 古道')
 assert.equal(floors.length,9)
+// The mineral scan is optional on memory-constrained clients. Without an
+// image loader we should still have usable fallback maps and shared shadows.
+await w.ready
+function uniforms(material){
+  const shader={uniforms:{},vertexShader:'',fragmentShader:''}
+  material.onBeforeCompile(shader)
+  return shader.uniforms
+}
+const roadSurface=uniforms(floors[0].material)
+assert.ok(floors.every(o=>o.material===floors[0].material&&o.receiveShadow))
+assert.ok(floors[0].material.isMeshStandardMaterial)
+assert.ok(roadSurface.wildMineral.value.isDataTexture)
+assert.equal(roadSurface.wildMineral.value.image.data.length,4)
+assert.ok(roadSurface.wildShade.value.image.width>=768)
+assert.equal(roadSurface.wildShade.value.flipY,false)
+const reeds=w.root.children.filter(o=>o.name==='浮芒')
+assert.equal(reeds.length,16)
+const grass=uniforms(reeds[0].material)
+assert.equal(grass.wildShade,roadSurface.wildShade)
+assert.ok(reeds.every(o=>o.geometry.attributes.uv.count===o.geometry.attributes.position.count))
 for(let i=0;i<1200;i++){
   const floor=floors[i%floors.length].geometry
   const t=Math.floor(random()*floor.index.count/3)*3
@@ -77,10 +97,28 @@ for(const [i,l] of w.lamps.entries()){
   assert.ok(l.lit&&l.light.intensity>0)
   l.healCooldown=3
 }
+// Far geometry must stay outside of the playable square. The canopy and
+// needles use alpha cutouts, so a missing atlas silently restores flat cards.
+const range=w.root.getObjectByName('叠嶂')
+const pines=w.root.getObjectByName('暮岚 • 松界')
+const sphere=w.root.getObjectByName('天衡 • 蚀日仪')
+const ridge=range.geometry.attributes.position
+for(let j=0;j<ridge.count;j++){
+  assert.ok(Math.max(Math.abs(ridge.getX(j)),Math.abs(ridge.getZ(j)))>=109.99)
+}
+assert.equal(range.material.uniforms.ore,roadSurface.wildMineral)
+assert.ok(pines.material.alphaTest>0&&pines.material.map?.isCanvasTexture)
+assert.equal(pines.geometry.attributes.uv.count,pines.geometry.attributes.position.count)
+const sprays=w.root.children.filter(o=>o.isInstancedMesh&&o.material.alphaTest>0)
+assert.ok(sprays.length>0&&sprays.every(o=>o.material.map?.isCanvasTexture))
+const angle=sphere.rotation.z
 const before=scene.fog.color.clone()
 w.setAct(3)
 w.update(1,{x:2,z:79})
 assert.ok(!scene.fog.color.equals(before))
+assert.notEqual(angle,sphere.rotation.z)
+assert.ok(range.material.uniforms.dusk.value>0)
+assert.deepEqual(grass.stepAt.value.toArray(),[2,ground(2,79),79])
 assert.deepEqual(w.keyLight.target.position.toArray(),[2,ground(2,79),79])
 w.resetLamps()
 assert.ok(w.lamps.every(l=>!l.lit&&!l.light.intensity&&!l.healCooldown))

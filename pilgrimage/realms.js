@@ -2,6 +2,8 @@
 import * as T from '../l-BkoRo2O1y41P.js'
 import { ARENA_INFO } from '../silver/roster.js'
 import { getSoftDotTexture } from '../silver/vfx.js'
+import { foliage } from './realm45-grove.js'
+import { crags, masonry, vapour } from './realm45-surface.js'
 import { firmament, paving } from './land-light.js'
 
 const tau=2*Math.PI, {sin,cos}=Math
@@ -13,14 +15,15 @@ const palettes=[
 
 // Each local reference frame places directly into a matrix/color batch. Nothing
 // here is generated, merged, or resampled during combat.
-function atelier(root,id){
+function atelier(root,id,clock){
   const unit={
     block:new T.t(1,1,1), post:new T.k(1,1,1,10), taper:new T.k(.62,1,1,7),
-    spire:new T.u(1,1,6), roof:new T.k(.41,1,1,4,1,false,Math.PI/4),
+    leaves:new T.n(1,1), roof:new T.k(.41,1,1,4,1,false,Math.PI/4),
     shard:new T.a8(1,0), bough:new T.a8(1,1), halo:new T.aa(1,.018,5,64)
   }
   const lights=[]
-  const stone=new T.z(), emit=new T.g(), batches=new Map()
+  const stone=masonry(id), emit=new T.g(), batches=new Map()
+  const leaf=id!==2?foliage(id,clock):null
   function frame(x=0,y=0,z=0,yaw=0,scale=1,roll=0){
     const place=new T.O()
     place.position.set(x,y,z);place.rotation.set(0,yaw,roll,'YXZ');place.scale.setScalar(scale)
@@ -29,7 +32,7 @@ function atelier(root,id){
     const sector=id===1?Math.floor((Math.atan2(x,z)+Math.PI)*8/tau)%8:''
     const part=new T.O(), up=new T.V(0,1,0)
     function put(shape,color,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,glow=false){
-      const name=shape+(glow?'#':shape==='bough'||shape==='shard'?sector:'')
+      const name=shape+(glow?'#':shape==='leaves'||shape==='bough'||shape==='shard'?sector:'')
       if(!batches.has(name))batches.set(name,{shape,glow,items:[]})
       part.position.set(x,y,z);part.scale.set(sx,sy,sz)
       if(rx?.isQuaternion)part.quaternion.copy(rx)
@@ -54,7 +57,7 @@ function atelier(root,id){
   }
   function bake(){
     for(const {shape,glow,items} of batches.values()){
-      const mesh=new T.h(unit[shape],glow?emit:stone,items.length)
+      const mesh=new T.h(unit[shape],shape==='leaves'?leaf:glow?emit:stone,items.length)
       items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
       mesh.computeBoundingSphere();root.add(mesh)
     }
@@ -67,11 +70,11 @@ function atelier(root,id){
         vertexShader:`void main(){
           vec4 p=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*p;
-          gl_PointSize=clamp(3100./max(-p.z,1.),2.,192.);
+          gl_PointSize=clamp(3860./max(-p.z,1.),2.,202.);
         }`,
         fragmentShader:`void main(){
           float d=length(gl_PointCoord-.5)*2.;
-          gl_FragColor=vec4(1.,.26,.05,.61*pow(max(1.-d,0.),3.));
+          gl_FragColor=vec4(1.,.29,.059,.72*pow(max(1.-d,0.),3.3)+.26*pow(max(1.-d,0.),9.));
         }`
       })
       root.add(new T.P(geo,glow))
@@ -85,30 +88,29 @@ function mountains(frame,id,r,root){
   // facets and, in the north, patchy snow over the sunlit faces.
   for(let band=0;band<3;band++){
     const positions=[],colors=[],indices=[]
-    const radius=64+band*33, N=380
+    const radius=64+band*33, N=470, rows=9
     for(let i=0;i<=N;i++){
       const a=tau*i/N, v=a+band*1.12
-      const height=(.31+.13*sin(7*v)+.078*cos(19*v)+.055*sin(53*v)+.055*r())
+      const height=(.33+.16*sin(7*v)+.068*cos(19*v)+.051*sin(53*v)+.027*cos(v*88)+.039*r())
       const valley=Math.min(1,Math.abs(sin(a-(id===0?.18:0)))*(id===2?2.1:2.64))
       const top=height*radius*(.06+.96*valley**1.85)*(id===2?.72:1)
       const shade=r()
-      for(let j=0;j<5;j++){
-        const f=j/4, q=radius-.28*radius*(1.-f)+r()*2+sin(v*21)*4
+      for(let j=0;j<rows;j++){
+        const f=j/(rows-1), q=radius-.31*radius*(1.-f)+r()*1.1+sin(v*21)*4+sin(v*63+f)*1.82
         const a1=a+.048*sin(v*13)*(1-f)
         positions.push(q*sin(a1),-3+(top+3)*f,q*cos(a1))
         const color=new T.C([0x344359,0x301127,0x151431][id])
-        if(!id && f>.48+r()*.28)color.lerp(new T.C(0xfff8f6),.14+shade*.69)
-        else color.multiplyScalar(.59+shade*.56+.33*f)
+        color.multiplyScalar(.65+shade*.49+.29*f)
         colors.push(color.r,color.g,color.b)
         if(i>0&&j>0){
-          const u=i*5+j;indices.push(u-6,u-5,u,u,u-1,u-6)
+          const u=i*rows+j;indices.push(u-rows-1,u-rows,u,u,u-1,u-rows-1)
         }
       }
     }
     const geo=new T.B()
     geo.setAttribute('position',new T.o(positions,3));geo.setAttribute('color',new T.o(colors,3))
     geo.setIndex(indices)
-    root.add(new T.c(geo,new T.g({vertexColors:true,side:2})))
+    root.add(new T.c(geo,crags(id,band)))
   }
   for(let i=0;i<130;i++){
     const a=i*tau/130,d=35+r()*19,w=1+r()*4
@@ -137,6 +139,33 @@ function ferry(frame,r){
     put('roof',dark,0,11+k*2.8,0,12-k*4,2.65,9-k*3)
     put('roof',snow,0,11.38+k*2.8,0,12.3-k*4,2.55,9.2-k*3)
   }
+  // Verge tiles, bracketing and projecting eaves catch the last sun.
+  for(let tier=0;tier<2;tier++){
+    const y=9.95+tier*2.8, w=8.2-tier*2.72, d=6.28-tier*2.12
+    for(const side of [-1,1]){
+      for(let k=-11;k<=11;k++){
+        const f=k/11, x=w*f, up=.51*f**6
+        beam(0x765643,[x,y+up,d*side],[x*.4,y+2.34,d*side*.4],.105)
+        block(gold,x,y-.11+up,d*side,w/10,.093,.135,0,0,.38*f**5)
+        if(k%3===0)block(dark,x*.93,y-.45,d*.83*side,.37,.49,1.78)
+      }
+      for(const e of [-1,1]){
+        beam(dark,[e*w*.82,y,d*side],[e*w*1.18,y+1.13,d*side*1.05],.21)
+        beam(snow,[e*w*.82,y+.23,d*side],[e*w*1.18,y+1.29,d*side*1.05],.14)
+        post(gold,e*w*1.12,y+.25,d*side,.038,1.12)
+        put('taper',gold,e*w*1.12,y-.32,d*side,.21,.34,.21)
+      }
+    }
+  }
+  for(const x of [-1,1]){
+    for(let k=0;k<9;k++){
+      const z=-18+k*2,y=k*.16
+      post(dark,3.27*x,y+.8,z,.153,1.42)
+      post(snow,3.27*x,y+1.56,z,.19,.11)
+      if(k<8)beam(gold,[3.27*x,y+1.18,z],[3.27*x,y+1.34,z+2],.09)
+      if(k%4===0)lamp(3.27*x,y+1.91,z,1.06)
+    }
+  }
   post(gold,0,16,0,.18,4)
   put('shard',gold,0,16.1,0,.73,1.24,.73)
   // Hammered bronze bell, moulding, rivets, pull rope.
@@ -156,27 +185,35 @@ function ferry(frame,r){
       f.block(snow,j*1.1,y+.71,0,1.15,.13,3.7-.09*j*j,0,0,.12*j)
     }
     f.beam(dark,[0,0,0],[-2,10,0],.16);f.beam(dark,[-5,7,0],[1,8,0],.095)
-    for(let j=-5;j<=0;j++){
-      const h=2+r()*3
-      f.block(j%2?0x8f4041:0x883940,j,8+j*.17-h*.5,0,.99,h,.06,0,0,-.08)
+    f.beam(0x553931,[-1.92,9.67,0],[5,2,0],.043)
+    f.beam(0x553931,[-1.92,9.67,0],[-5.4,2.2,0],.051)
+    for(let k=0;k<31;k++){
+      const j=-5+k*.187,h=3.14+.68*cos(j*2)+.59*r()+1.38*r()**7
+      const y=8+j*.17
+      f.block(k%2?0x9d3436:0x873038,j,y-h*.5,.19*sin(k*.32),.204,h,.04,0,-.08,-.033)
+      f.block(0xceb082,j,y-.39,.19*sin(k*.32)-.049,.204,.087,.036)
+      if(k%5===0)f.beam(gold,[j,y,0],[j-.08,y-h-.63,.19*sin(k*.32)],.025)
     }
     f.lamp(3,2,0,1.7)
   }
   for(let i=0;i<106;i++){
     const a=.69+r()*(tau-1.38),d=31+r()*38
     const tree=frame(sin(a)*d,0,cos(a)*d,a,.36+r()*1.42)
-    tree.post(0x352b39,0,3,0,.24,7)
-    for(let k=0;k<4;k++){
-      const w=2.3-.41*k
-      tree.put('spire',0x243747,0,3.3+k*1.55,0,w,4.1,w)
-      tree.put('spire',snow,0,3.82+k*1.55,0,w*.92,3.48,w*.94)
-    }
+    for(let k=0;k<3;k++)tree.put('leaves',0xffffff,0,5,0,5.7,10.5,1,0,k*1.047,.013)
+  }
+  for(let i=0;i<300;i++){
+    const a=.32+i*(tau-.64)/300, d=48+r()*36
+    const sapling=frame(d*sin(a),.7,d*cos(a),a,.19+r()*.94)
+    sapling.put('leaves',0xbeccdf,0,3.4,0,4.2,8,1)
+    sapling.put('leaves',0xbeccdf,0,3.4,0,4.2,8,1,0,1.44)
   }
   for(let k=0;k<210;k++){
     const a=k*tau/210,d=24.2+r()*8
     if(Math.abs(sin(a))<.14&&cos(a)>0)continue
     const {put}=frame(sin(a)*d,-.25,cos(a)*d,a)
-    put('shard',k%3?snow:0x78b2cb,0,0,0,.4+r()*1.6,.5+2*r()**4,.9+r(),r()*.5,0,r()-.5)
+    const w=.4+r()*1.6,h=.5+1.52*r()**4,dz=.9+r(),rx=.32*r(),rz=.65*(r()-.5)
+    put('bough',k%3?0x8daabe:0x638fa4,0,0,0,w,h,dz,rx,0,rz)
+    put('bough',snow,0,h*.68,0,.87*w,.39*h,.85*dz,rx,0,rz)
   }
 }
 
@@ -213,21 +250,30 @@ function shrine(frame,r){
     const {beam,put,lamp}=frame(sin(a)*d,0,cos(a)*d,a,.8+r()*.84)
     const stem=[1.5,4,-1]
     beam(wood,[0,-1,0],stem,1.7);beam(wood,stem,[-.43,8,0],1.25)
+    put('bough',wood,...stem,1.17,1.37,1.16)
+    put('bough',wood,-.43,8,0,.85,.9,.89)
+    for(let j=0;j<8;j++){
+      const a=tau*j/8
+      beam(wood,[.43,1,0],[3.74*sin(a),-.28,3.16*cos(a)],.45)
+    }
     for(let j=0;j<9;j++){
       const an=j*tau/9
       const elbow=[cos(an)*4,6+r()*5,sin(an)*4]
       const tip=[cos(an)*8,elbow[1]+1+r()*3,sin(an)*7]
       beam(wood,j%2?stem:[-.43,8,0],elbow,.63)
       beam(wood,elbow,tip,.34)
+      put('bough',wood,...elbow,.42,.47,.41)
       if(j%2===0)lamp(elbow[0],elbow[1]-1.1,elbow[2],1.85)
       for(let k=0;k<22;k++){
         const t=r(),x=elbow[0]+t*(tip[0]-elbow[0])+r()*4-2
         const z=elbow[2]+t*(tip[2]-elbow[2])+r()*4-2
         const y=elbow[1]+t*(tip[1]-elbow[1])+r()*2.4
-        const c=[0x831737,0xb31f40,0xe34153,0xf18084,0xffaba6][Math.floor(r()*5)]
-        const s=.4+r()*2
-        put('bough',c,x,y,z,s,.43*s,s,.23*r(),r(),.38*(r()-.5))
-        for(let f=0;f<1+k%2;f++)put('shard',0xff9097,x+r()-.5,y-r()*1.2,z-r(),.27,.22,.27)
+        const c=[0x8f5773,0xc57c91,0xf3aeac,0xffdbbf,0xfff2f0][Math.floor(r()*5)]
+        const s=.84+r()*3.2, tipAngle=.44*(r()-.5)
+        put('leaves',c,x,y,z,s*1.36,s*.87,1,.42*r(),r()-.5,tipAngle)
+        put('leaves',c,x,y,z,s,s*.72,1,.9,1.57+r()-.5,tipAngle)
+        if(k%3===0)beam(wood,elbow,[x,y-.25,z],.095)
+        if(k%2===0)put('leaves',0xffcac2,x,y-.8-r(),z-.5,.67,.52,1,.32,r(),tipAngle)
       }
     }
   }
@@ -241,6 +287,14 @@ function shrine(frame,r){
       f.lamp(0,1.98,0,1.56)
       f.put('roof',wood,0,2.76,0,.97,.53,.97)
       f.post(gilt,0,3.1,0,.067,.39)
+      f.block(wood,0,1.48,0,1.11,.14,.94)
+      f.block(gilt,0,1.39,0,.79,.061,.73)
+      for(const sign of [-1,1]){
+        f.block(gilt,sign*.334,2,-.242,.055,1.14,.08)
+        f.block(wood,sign*.453,2,0,.118,1.14,.12)
+      }
+      f.block(wood,0,2.48,0,1.43,.12,1.03)
+      f.block(gilt,0,2.56,-.46,1.32,.04,.36)
     }
   }
 }
@@ -270,6 +324,15 @@ function palace(frame,r,root,steps){
       block(gilt,0,13.22,0,7.67,.15,2.94)
       put('shard',gleam,0,15.94,0,.58,1.44,.58,0,0,0,true)
     }
+    for(let j=0;j<8;j++){
+      const t=tau*j/8, x=sin(t), z=cos(t)
+      put('shard',gilt,x,1.77,z,.21,.58,.21)
+      if(!ruined)put('shard',gilt,.89*x,11.6,.89*z,.25,1.11,.25)
+    }
+    for(const sign of [-1,1]){
+      block(gilt,sign*.24,3.18,-1.06,.044,2.61,.09,0,0,-.12*sign)
+      block(gilt,sign*.68,1.16,-1.29,.15,1.36,.49,0,0,-.62*sign)
+    }
     put('shard',gleam,0,3.18,-1.02,.18,1.17,.18,0,0,0,true)
   }
   // Armillary of the drowned court. Tilted celestial arcs and drifting remains.
@@ -289,8 +352,24 @@ function palace(frame,r,root,steps){
       const a=tau*i/38
       const f=frame(13*cos(a),10.5+13*sin(a),z,0,1,a)
       f.block(i%4?dark:gilt,0,0,0,1+r()*2,1.85,2.1,0,.25*r(),.24*r())
-      f.block(gleam,-1.5,0,-1.1,.7,.083,.25,0,0,0,true)
+      const front=-Math.sign(z)
+      for(let i=-2;i<=2;i++)f.block(gilt,-1,i*.31,front*1.19,i===0?1.12:.43,.059,.093)
+      f.block(gilt,0,.84,front*1.12,2.64,.089,.086)
+      f.block(gleam,-1.5,0,front*1.1,.7,.083,.25,0,0,0,true)
+      f.put('shard',i%4?gilt:gleam,.12,0,front*1.34,.37,.62,.36,0,0,0,i%4===0)
     }
+  }
+  // Beyond the water gate, terraces of votive towers rise through mist.
+  for(let i=0;i<110;i++){
+    const a=tau*i/110, d=63+19*r()
+    if(Math.abs(sin(a))<.099)continue
+    const f=frame(d*sin(a),0,d*cos(a),a,.42+.94*r())
+    const h=5+r()*16
+    f.post(0x161831,0,h/2,0,2,h)
+    for(const y of [.31,.63,.89])f.post(0x595274,0,y*h,0,2.21,.23)
+    f.put('taper',0x222044,0,h+1.8,0,1.97,3.6,1.97)
+    f.put('shard',gilt,0,h+3.9,0,.79,3.41,.79)
+    for(let k=0;k<5;k++)f.block(gleam,.22*sin(k),h*(.14+.17*k),-2,.14,.71,.15,0,0,0,true)
   }
   for(let i=0;i<165;i++){
     const a=tau*i/165,d=36+r()*55,h=3+24*r()
@@ -420,7 +499,7 @@ export function buildRealm(scene,id) {
   const clock={value:0}, steps=[]
   firmament(root,id,clock)
   paving(root,id,r,ARENA_INFO.lamps,clock)
-  const {frame,bake}=atelier(root,id)
+  const {frame,bake}=atelier(root,id,clock)
   mountains(frame,id,r,root)
   ;[ferry,shrine,palace][id](frame,r,root,steps)
   const lamps=shrines(root,id,frame)
@@ -431,7 +510,7 @@ export function buildRealm(scene,id) {
     f.block(0xc79965,0,.106,-.25,1.75,.022,.038)
     if(i%4===0)f.put('shard',[0xb0f8ff,0xffb467,0x98e7ff][id],0,.13,0,.21,.12,.21,0,0,0,true)
   }
-  bake();drifts(root,id,r,steps)
+  bake();vapour(root,id,clock);drifts(root,id,r,steps)
   const fogDay=new T.C(fog),fogNight=new T.C(storm)
   const rimDay=new T.C(edge),rimNight=new T.C(blood)
   let act=0,mix=0

@@ -1,5 +1,6 @@
 // Renders phase-accurate 8-frame continuous filmstrips using the production SilverMainHero adapter.
 // Uses deterministic real-dt stepping (crossfade + trail + CCD bottle + stand-up state machine all live).
+import { instrument } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -21,6 +22,7 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await instrument(page)
   page.setDefaultTimeout(120000)
   page.on('pageerror', e => console.error('PAGEERROR:', e.message))
   page.on('console', m => { if (m.type() === 'log' || m.type() === 'error') console.log('[page]', m.text()) })

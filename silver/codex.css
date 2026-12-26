@@ -141,7 +141,7 @@ button { font-family: var(--sans); }
 .r-swatches { display: flex; flex-direction: column; gap: 4px; }
 .r-swatches i { display: block; width: 22px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.2); }
 
-.tab-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 11px 0; }
+.tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 11px 0; }
 .tab-bar button { padding: 8px 4px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: var(--muted); cursor: pointer; }
 .tab-bar button.active { background: rgba(216,186,126,0.16); color: var(--gold-bright); border-color: var(--gold-soft); font-weight: 600; }
 .tab-bar button span { font-size: 10px; opacity: 0.85; }
@@ -194,14 +194,14 @@ button { font-family: var(--sans); }
 .clip-detail small { color: var(--muted); font-size: 10px; }
 .clip-detail p { margin: 6px 0 0; font-size: 12px; }
 
-/* Art & NPR */
+/* Art comparison */
 .art-preview { width: 100%; max-height: 390px; object-fit: contain; border-radius: 10px; background: #e6e6ee; border: 1px solid var(--gold-soft); display: block; }
 .art-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .art-btns button { padding: 8px 4px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: var(--ink); cursor: pointer; }
 .art-btns button.active { border-color: var(--gold); color: var(--gold-bright); background: rgba(216,186,126,0.15); }
-.npr-row { display: grid; grid-template-columns: 86px 1fr 40px; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; }
-.npr-row input { width: 100%; accent-color: var(--gold); }
-.npr-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
+.compare-slider { display: grid; grid-template-columns: 86px 1fr 40px; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; }
+.compare-slider input { width: 100%; accent-color: var(--gold); }
+.compare-slider span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
 .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .preset-grid button { padding: 8px 4px; border-radius: 8px; font-size: 11px; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; color: #fff; }
 

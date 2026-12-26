@@ -1,3 +1,4 @@
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -27,6 +28,7 @@ const viewDefs = [
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 })
+  await labs(page)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('status of 404')) errors.push(m.text()) })
   await page.goto(`${base}/model-lab.html?w=900&h=900`, { waitUntil: 'domcontentloaded' })

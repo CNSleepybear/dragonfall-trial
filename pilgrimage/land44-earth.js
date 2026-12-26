@@ -1,5 +1,8 @@
 import * as T from '../l-BkoRo2O1y41P.js'
-import { EDGE,N,heights,roads,arenas,solids,trees,ground,roadside,rng,ease,stream } from './land44-ground.js'
+import { EDGE,N,heights,roads,arenas,solids,trees,ground,rng,ease } from './land44-ground.js'
+
+import {meadow} from './land45-meadow.js'
+import {shadowGLSL} from './land45-surfaces.js'
 
 const noise=`
 float hash(vec2 p) {
@@ -30,23 +33,34 @@ export function sky(root,clock,dusk,storm){
       vec3 d=normalize(ray);
       float h=max(.0,d.y);
       vec2 p=d.xz/(.125+h)*vec2(1.24,2.95)+clock*.009;
-      float cloud=wash(p+wash(p*1.6)*.7);
+      float spiral=wash(p*1.6+clock*.004);
+      float cloud=wash(p+spiral*.78);
+      float fringe=wash(p*4.3+spiral*1.5);
+      cloud=cloud*.81+fringe*.19;
       vec3 sun=normalize(vec3(-.526,.196,1.));
       vec3 flame=mix(vec3(1.,.58,.27),vec3(.8,.32,.54),dusk);
-      vec3 top=mix(vec3(.06,.19,.37),vec3(.047,.018,.136),dusk);
-      vec3 low=mix(vec3(.98,.67,.49),vec3(.58,.39,.61),dusk);
+      vec3 top=mix(vec3(.033,.094,.187),vec3(.047,.018,.136),dusk);
+      vec3 low=mix(vec3(.84,.59,.44),vec3(.39,.24,.42),dusk);
       float v=length(d-sun),e=exp(-4.*h);
       vec3 col=mix(top,low,e);
       col+=flame*smoothstep(.29,.54,cloud)*e*.42;
       col=mix(col,top*.4,smoothstep(.48,.75,cloud)*(.52+.21*storm));
-      col+=flame*(.83*exp(-v*4.)+1.8*exp(-abs(v-.095)*47.));
+      float gap=abs(v-.095);
+      vec3 ring=(d-sun)/max(.0001,v);
+      float tendrils=wash(ring.xy*vec2(8.,9.)+clock*.031);
+      float flare=exp(-gap*(32.-tendrils*22.));
+      col+=flame*(.83*exp(-v*4.)+(.3+1.16*tendrils)*flare);
+      col+=flame*.57*exp(-abs(cloud-.49)*18.)*exp(-v*3.8);
+      col+=flame*.78*exp(-gap*(237.-192.*tendrils));
       col+=flame*(3.4*exp(-abs(v-.093)*340.));
-      col=mix(col,mix(top*.6,vec3(.18,.052,.067),.74),1.-smoothstep(.089,.092,v));
+      vec3 umbra=mix(vec3(.013,.012,.023),vec3(.109,.034,.046),smoothstep(.039,.092,v)*(.48+tendrils));
+      col=mix(col,umbra,1.-smoothstep(.089,.092,v));
+      col=mix(col,mix(low,top,.42),smoothstep(.46,.76,cloud)*exp(-v*3.6)*.72);
       vec2 stars=d.xy/max(.42,abs(d.z));
       if(abs(d.x)>abs(d.z))stars=d.zy/max(.42,abs(d.x));
       if(h>.65)stars=d.xz/h;
       float star=hash(floor(stars*323.));
-      col+=smoothstep(.095,.096,v)*pow(star,211.)*(.6+.27*cos(clock*2.2+star*976.))*smoothstep(.1,.46,h);
+      col+=smoothstep(.095,.096,v)*(.09+.77*dusk)*pow(star,358.)*(.6+.27*cos(clock*2.2+star*976.))*smoothstep(.1,.46,h);
       col+=vec3(.22,.38,.68)*storm*pow(max(0.,cos(clock*.93)),144.);
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
@@ -89,10 +103,10 @@ export function sightline(mat,depth){
   return mat
 }
 
-function terrain(root,clock){
+function terrain(root,ctx){
   const geo=new T.B(), verts=[],idx=[],colors=[],mask=[]
-  const c=new T.C(),red=new T.C(0x954339),gold=new T.C(0xb49c59),sand=new T.C(0x689186)
-  const stone=new T.C(0x575876),basalt=new T.C(0x3e425a),paving=new T.C(0x7f7773)
+  const c=new T.C(),red=new T.C(0x7e4338),gold=new T.C(0x847148),sand=new T.C(0x516962)
+  const stone=new T.C(0x575876),basalt=new T.C(0x3e425a),paving=new T.C(0x6e6e75)
   const ao=new Float32Array(N*N).fill(1)
   for(const {x,z,r} of solids){
     const size=r*1.5+2.8
@@ -117,7 +131,7 @@ function terrain(root,clock){
     const w=Math.sin(x*.39+z*.18)+Math.cos(x*.23-z*.4)+.31*Math.cos(x*1.2+z)
     const path=1-ease(1.05,3.18,roads[k]+.25*w)
     const field=ease(-8,-37,x)*ease(31,-11,z),beach=ease(15,47,x)*ease(41,3,z)
-    c.set(0x728861).lerp(gold,ease(-16,-48,z)).lerp(red,field).lerp(sand,beach)
+    c.set(0x56634b).lerp(gold,ease(-16,-48,z)).lerp(red,field).lerp(sand,beach)
     c.lerp(stone,ease(32,69,z)).lerp(basalt,ease(8,17,h))
     let yard=0
     for(const [u,v,r] of arenas)yard=Math.max(yard,1-ease(r-2,r+3,Math.hypot(x-u,z-v)))
@@ -133,41 +147,65 @@ function terrain(root,clock){
   geo.setAttribute('field',new T.o(mask,3))
   geo.setIndex(idx)
   geo.computeVertexNormals()
-  const mat=new T.z({vertexColors:true})
+  const mat=new T.M({vertexColors:true,roughness:.79})
   mat.onBeforeCompile=s=>{
     s.vertexShader='attribute vec3 field; varying vec3 land,trail;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       land=position; trail=field;
     `)
-    s.uniforms.clock=clock
-    s.fragmentShader='uniform float clock; varying vec3 land,trail;\n'+noise+s.fragmentShader.replace('#include <color_fragment>',`
+    s.uniforms.clock=ctx.clock
+    s.uniforms.wildMineral=ctx.mineral
+    s.uniforms.wildShade=ctx.shade.texture
+    s.fragmentShader=shadowGLSL+'\nuniform sampler2D wildMineral; uniform float clock; varying vec3 land,trail;\n'+noise+s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 p=land.xz;
-      float m=wash(p*1.8),dust=grain(p*26.);
-      float road=smoothstep(.31,.76,trail.x+(m-.55)*.96);
-      float old=wash(p*.59+1.);
-      vec3 lane=mix(vec3(.21,.145,.114),vec3(.565,.448,.31),old)*trail.z;
+      vec4 chips=texture2D(wildMineral,p*.66);
+      vec4 grit=texture2D(wildMineral,p*1.97+vec2(.13,.017));
+      vec4 beds=texture2D(wildMineral,p*.171);
+      float fine=1.-smoothstep(17.,48.,length(vViewPosition));
+      float m=wash(p*.81),dust=mix(grit.b,chips.b,.61);
+      float road=smoothstep(.28,.71,trail.x+(m-.55)*.96+.62*(beds.b-.41));
+      float old=wash(p*.44+1.);
+      vec3 lane=mix(vec3(.064,.056,.048),vec3(.35,.28,.21),old)*trail.z;
       float ruin=smoothstep(.39,.62,trail.y)*smoothstep(.19,.24,land.y);
-      vec2 tile=p*vec2(.76,1.34)+.021*m;
-      tile.x+=mod(floor(tile.y),2.)*.5;
-      vec2 joint=abs(fract(tile)-.5);
-      float grout=max(joint.x,joint.y);
-      float gap=1.-smoothstep(.434,.499+min(.24,fwidth(grout)),grout);
+      vec2 tile=p*vec2(.86,1.63)+(chips.rg-.52)*.058+(beds.rg-.52)*.083;
+      tile.x+=hash(vec2(floor(tile.y),.17))*.77;
+      vec2 joints=fract(tile)-.5;
+      vec2 joint=abs(joints);
+      float bevel=max(joint.x,joint.y)+.022*smoothstep(.76,.95,joint.x+joint.y);
+      float footprint=min(.22,fwidth(bevel));
+      float gap=1.-smoothstep(.445,.498+footprint,bevel);
       float slab=hash(floor(tile));
-      float paved=max(ruin,road)*smoothstep(.21,.38,old+.51*slab-.16);
+      float pock=grain(p*15.)*.13;
+      float paved=max(ruin,road)*smoothstep(.14,.34,old+.51*slab-.16);
+      float weed=smoothstep(.55,.71,beds.b+.19*(m-.52));
+      float sun=wildSun(p);
+      float wet=smoothstep(.494,.613,old*.52+.45*m+.14*(chips.b-.41)+.051*(.56-beds.a));
+      wet*=.35+.65*paved;
+      wet*=smoothstep(.04,.26,land.y);
+      float jointsAO=.21+gap*(.54+slab*.49);
+      vec3 stones=mix(vec3(.085,.091,.098),vec3(.29,.25,.21),old);
       diffuseColor.rgb=mix(diffuseColor.rgb,lane,road);
-      diffuseColor.rgb*=mix(1.,.43+gap*(.53+slab*.47),paved);
-      diffuseColor.rgb*=.49+.78*m+.27*dust;
-      float lichen=smoothstep(.57,.78,m)*smoothstep(.53,.72,old);
-      diffuseColor.rgb+=vec3(.064,.053,.018)*lichen;
-      diffuseColor.rgb*=.74+.26*smoothstep(.0,.56,abs(land.y));
+      diffuseColor.rgb=mix(diffuseColor.rgb,stones*trail.z*jointsAO,paved);
+      diffuseColor.rgb*=mix(1.,clamp(.98+3.8*(dust-.414),.32,1.68),fine);
+      diffuseColor.rgb*=.24+.86*m+.49*beds.b+pock;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.051,.073,.036),weed*.66*(1.-gap*paved));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.37,.48,.61),wet);
+      diffuseColor.rgb*=.53+.47*smoothstep(.0,.56,abs(land.y));
+      vec2 slopeRelief=(chips.rg-.522)*1.52+(grit.rg-.522)*.42;
+      vec2 edgeDir=joint.x>joint.y?vec2(sign(joints.x),0.):vec2(0.,sign(joints.y));
+      float rim=smoothstep(.389,.466,bevel)*(1.-smoothstep(.466,.496,bevel));
+      vec2 surfaceSlope=(slopeRelief*(1.-wet*.85)+edgeDir*paved*rim*.44)*fine;
       if(land.y<.58&&p.x>25.){
         vec2 tide=p*vec2(.88,6.);
         float ripple=grain(tide+vec2(clock*.56,0.));
-        float pool=1.-smoothstep(.33,.62,old*.69+m*.22+ripple*.079);
+        float pool=1.-smoothstep(.38,.64,old*.59+m*.22+ripple*.182);
         float sheen=pow(1.-abs(normalize(cameraPosition-land).y),3.);
-        vec3 puddle=mix(vec3(.032,.165,.179),vec3(.36,.64,.74),sheen);
-        puddle+=vec3(1.,.71,.43)*pow(ripple,9.)*sheen;
+        vec3 puddle=mix(vec3(.018,.086,.11),vec3(.25,.47,.57),sheen);
+        puddle+=vec3(1.,.71,.43)*pow(ripple,7.)*sheen;
+        float foam=grain(p*vec2(2.14,17.2)+ripple*.78);
+        puddle+=vec3(.32,.44,.51)*smoothstep(.68,.83,foam)*pool*sheen;
+        wet=max(wet,.97*pool);surfaceSlope*=.25;
         diffuseColor.rgb=mix(diffuseColor.rgb,puddle,pool*(1.-smoothstep(.2,.55,land.y)));
       }
       if(trail.y>.0&&land.y>1.){
@@ -182,6 +220,22 @@ function terrain(root,clock){
         vec3 bronze=p.y>59.?vec3(1.02,.49,.17):(p.y>9.?vec3(.32,.63,.97):vec3(.91,.411,.11));
         diffuseColor.rgb=mix(diffuseColor.rgb,bronze,.64*ink);
       }
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(.84,.21,wet);
+    `).replace('#include <normal_fragment_begin>',`
+      #include <normal_fragment_begin>
+      normal=normalize(normal+mat3(viewMatrix)*vec3(surfaceSlope.x,0.,surfaceSlope.y));
+    `).replace('#include <opaque_fragment>',`
+      vec3 worldN=normal*mat3(viewMatrix);
+      vec3 viewRay=normalize(cameraPosition-land);
+      vec3 bounced=reflect(-viewRay,worldN);
+      float sky=pow(1.-max(0.,dot(worldN,viewRay)),3.);
+      float sparkle=pow(max(.0,dot(bounced,normalize(vec3(-.49,.22,1.)))),29.);
+      vec3 reflection=mix(vec3(.33,.44,.59),vec3(.97,.76,.52),sparkle);
+      outgoingLight+=reflection*sky*(.023+wet*wet*1.41)*(.35+.65*gap);
+      outgoingLight*=mix(vec3(.21,.32,.51),vec3(1.),sun);
+      #include <opaque_fragment>
     `)
   }
   // Keep one shared vertex/normal buffer so chunks meet without lighting
@@ -239,54 +293,10 @@ function water(root,clock){
   root.add(plane)
 }
 
-// Low clumps of stylized blades, grouped by quadrant. Every tip reads the
-// same world-space wind as the trees so gusts cross paths continuously.
-function meadow(root,clock){
-  const rand=rng(64439)
-  const mat=new T.g({vertexColors:true,side:T.D})
-  mat.onBeforeCompile=s=>{
-    s.uniforms.weatherTime=clock
-    s.vertexShader='attribute float bend;uniform float weatherTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      float wave=sin(.52*position.x+.63*position.z-weatherTime*2.4);
-      transformed.x+=bend*(.21+.28*wave+.072*cos(position.x*3.+weatherTime*4.));
-    `)
-  }
-  const c=new T.C()
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-    const pts=[],rgb=[],bends=[]
-    for(let n=0;n<850;n++){
-      const x=(i-2+rand())*51,z=(j-2+rand())*52
-      const h=ground(x,z),d=roadside(x,z)
-      if(h<.015||d<1.85||z>64||arenas.some(([cx,cz,r])=>(cx-x)**2+(cz-z)**2<r*r))continue
-      const bank=Math.abs(z-stream(x))<7,red=x<-21&&z<22,wet=x>25&&z<34
-      const grass=bank?0x8fb79d:red?0xb24222:wet?0x6c9b82:z>29?0x9c91c5:z<-32?0xd3a147:0x91a050
-      const color=rand()<.15?(wet?0xe0f5ec:red?0xf99528:0xffdf88):grass
-      const tall=(.25+.43*rand())*(bank?1.58:1)*ease(1.68,3.5,d)
-      const blades=n%3===0?11:6
-      for(let b=0;b<blades;b++){
-        const X=x+1.48*rand()-.74,Z=z+.94*rand()-.47,Y=ground(X,Z)-.038
-        const w=.04+.067*rand(),h=tall*(.6+.69*rand()),a=rand()*3.14
-        const dx=Math.cos(a)*w,dz=Math.sin(a)*w
-        pts.push(X-dx,Y,Z-dz,X+dx,Y,Z+dz,X+(rand()-.5)*h,Y+h,Z+(rand()-.5)*h)
-        c.set(color).multiplyScalar(.6+.48*rand())
-        rgb.push(c.r*.26,c.g*.29,c.b*.39,c.r*.27,c.g*.3,c.b*.4,c.r*1.3,c.g*1.15,c.b)
-        bends.push(0,0,h)
-      }
-    }
-    const geo=new T.B()
-    geo.setAttribute('position',new T.o(pts,3))
-    geo.setAttribute('color',new T.o(rgb,3))
-    geo.setAttribute('bend',new T.o(bends,1))
-    const m=new T.c(geo,mat)
-    m.name='浮芒'
-    root.add(m)
-  }
-}
-export function earth(root,clock){
-  terrain(root,clock)
-  water(root,clock)
-  meadow(root,clock)
+export function earth(root,ctx){
+  terrain(root,ctx)
+  water(root,ctx.clock)
+  meadow(root,ctx)
 }
 
 // A single stationary cloud of seeds is wrapped around the player in shader

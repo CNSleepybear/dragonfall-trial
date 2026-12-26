@@ -1,5 +1,6 @@
 // Browser verification of Silver playable hero action polish on real rigs inside main game.
 // Runs deterministic synchronous animation sequences on live pool instances so game RAF cannot interleave.
+import { instrument } from './instrument.mjs'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -19,6 +20,7 @@ const browser = await chromium.launch({
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await instrument(page)
   page.on('pageerror', e => errors.push('pageerror: ' + e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)) })
   page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`) })

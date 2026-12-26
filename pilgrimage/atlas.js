@@ -47,7 +47,7 @@ function setupField(){
 }
 function bindField(g){
   $('atlas').onclick=$('minimap').onclick=()=>atlas(g)
-  $('smith').onclick=()=>g.toggleActionDrawer()
+  $('smith').onclick=()=>g.openForge()
   $('prompt').onclick=()=>g.interact()
   $('field-book').oncancel=e=>{e.preventDefault();closeBook(g)}
   window.addEventListener('keydown',e=>{
@@ -159,7 +159,7 @@ function showNotice(g,kind,p,reward){
     if(k==='home')return location.replace('./pilgrimage.html')
     if(k==='renew')return showNotice(g,'renew')
     closeBook(g)
-    if(k==='forge')g.toggleActionDrawer()
+    if(k==='forge')g.openForge()
     if(k==='map')atlas(g)
     if(k==='yes')g.renew()
     if(k==='echo')g.duelAgain()
@@ -233,7 +233,7 @@ function atlas(g){
     }else if(k==='track'){
       g.track=chosen.key;closeBook(g);g.toast('追踪 · '+chosen.name+'　按 T 朝向目标')
     }else if(k==='forge'){
-      closeBook(g);g.toggleActionDrawer()
+      closeBook(g);g.openForge()
     }else select(points.find(p=>p.key===k))
   })
   $('field-book').querySelector('.survey').prepend(cartography())
@@ -273,7 +273,7 @@ function fieldHUD(g){
   const info=g.hunt?.oath?'断药誓 · 禁止饮药':g.link?.ready?'K 折月突刺':g.waveActive?'破韧后靠近 · E 断契':
     arrow+'　'+p.name+'　'+Math.round(gap(p,u))+' 米'
   draw($('questNight'),'<b>拓印 '+w.clues.length+'/3  ·  守印 '+w.slain.length+'/3  ·  秘匣 '+w.caches.length+'/3</b><strong>'+info+'</strong><small>'+
-    (g.waveActive?'Tab 切换锁定':'T 朝向目标　·　M 追踪或传送')+'</small>')
+    (g.waveActive?'Tab 锁定　·　[ ] 换敌':'T 朝向目标　·　M 追踪或传送')+'</small>')
   draw($('lock'),g.autoLock?g.lock?.hp?'锁定中':'自动锁定':'自由视角')
   const pos=g.lock?.hp&&g._project(g.lock.x,g.lock.model.height*.64,g.lock.z)
   $('reticle').hidden=!pos

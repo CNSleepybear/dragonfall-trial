@@ -31,8 +31,12 @@ export const CLIP_MARKERS = {
 export const LIGHT_CLIPS = ['cb_slash1', 'cb_slash2', 'cb_slash3']
 export const SKILL0_FLURRY_CLIPS = ['cb_slash1', 'cb_slash2', 'cb_thrust', 'cb_slash3']
 
-// GAIT_SPEC stride per full cycle (silver/roster.js)
-export const GAIT_STRIDE = { st_walk: 1.456, st_run: 3.236, st_sprint: 3.956 }
+// Gameplay rigs are scaled to 1.72 m. Calibrate against the stance foot
+// (not full leg extension) on the five skinned rigs, in metres per cycle.
+export const GAIT_STRIDE = { st_walk: 1.20, st_run: 2.66, st_sprint: 3.32 }
+export const stepBlend = speed => smooth01((speed - 1.65) / 1.7)
+export const stepRate = speed => clamp(speed / (GAIT_STRIDE.st_walk +
+  (GAIT_STRIDE.st_run - GAIT_STRIDE.st_walk) * stepBlend(speed)), 0, 2.4)
 export const STANDUP_DURATION = 1.15
 export const AUTO_LAND_DURATION = 0.42
 export const HERO_GIRL_ID = [1, 2, 3, 5, 4]
@@ -159,13 +163,13 @@ export function locomotionPlan(s = {}) {
   // Backward-dominant: reverse run/walk cycle (negative cycleRate) so feet step backward instead of moonwalking forward
   if (mf < -0.35 && mf * mf >= ms * ms * 0.85) {
     const clip = groundSpeed < 2.4 ? 'st_walk' : 'st_run'
-    return { kind: 'loco', clip, cycleRate: -(groundSpeed / GAIT_STRIDE[clip]), crossfade: 0.16, groundSpeed }
+    return { kind: 'loco', clip, cycleRate: -Math.min(2.4, groundSpeed / GAIT_STRIDE[clip]), crossfade: 0.16, groundSpeed }
   }
 
   // Strafe-dominant (sidestep clips loop via manual normalized phase accumulator in adapter)
   if (Math.abs(ms) > Math.abs(mf) * 1.08 && Math.abs(ms) > 0.2) {
     const clip = ms > 0 ? 'st_sidestep_L' : 'st_sidestep_R'
-    const rate = clamp(groundSpeed / 2.4, 0.65, 2.0)
+    const rate = stepRate(groundSpeed)
     return { kind: 'loco', clip, cycleRate: rate, crossfade: 0.16, groundSpeed }
   }
 

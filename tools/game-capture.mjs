@@ -1,3 +1,4 @@
+import { labs, spireCapture } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -15,13 +16,15 @@ const browser = await chromium.launch({
 const errors = []
 async function capturePage(url, name, fn, viewport = { width: 1280, height: 800 }) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 })
+  await labs(page)
   page.on('pageerror', e => errors.push(`${name}: ${e.message}`))
   page.on('console', m => {
     if (m.type() === 'error' && !m.text().includes('status of 404')) errors.push(`${name}: ${m.text().slice(0, 300)}`)
     if (m.text().includes('program not valid') || m.text().includes('Shader Error')) errors.push(`${name}: ${m.text().slice(0, 300)}`)
   })
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    if (name === 'game-main') await spireCapture(page, base)
+    else await page.goto(url, { waitUntil: 'domcontentloaded' })
     await fn(page)
   } catch (e) {
     errors.push(`${name}: capture failed ${e.message}`)
@@ -58,7 +61,7 @@ try {
   }, { width: 1440, height: 900 })
 
   // 3. Main game direct boss preview (in-game characters in scene)
-  await capturePage(`${base}/?vale=spire&quality=high`, 'game-main', async page => {
+  await capturePage(base, 'game-main', async page => {
     await page.waitForTimeout(8000)
     await page.screenshot({ path: path.join(outDir, 'game-main-spire.png') })
   }, { width: 1440, height: 900 })

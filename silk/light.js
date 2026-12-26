@@ -394,8 +394,6 @@ export function illumination(scene,root,geo,scan,high,reset){
  const toggle=()=>{wanted=!wanted;activate();notice('绸廊烘焙　·　'+(err?'载入失败':!loaded?'载入中':wanted?'已开启':'已关闭'));return !!u.hallOn.value}
  const detail=()=>{u.hallDynamic.value=1-u.hallDynamic.value;reset();notice('动态光影　·　'+(u.hallDynamic.value?'已开启':'已关闭'))}
  const finish=()=>{u.hallFinish.value=1-u.hallFinish.value;reset();notice('光影增强　·　'+(u.hallFinish.value?'已开启':'已关闭'))}
- const key=e=>{if(!e.repeat&&e.code==='F10'){e.preventDefault();finish()}else if(!e.repeat&&e.code==='F8'){e.preventDefault();toggle()}else if(!e.repeat&&e.code==='F9'){e.preventDefault();detail()}}
- window.addEventListener('keydown',key)
  const abort=new AbortController()
  async function load(k,file){
    const resp=await fetch(new URL('./maps/'+file+'.png',import.meta.url),{signal:abort.signal})
@@ -426,7 +424,7 @@ export function illumination(scene,root,geo,scan,high,reset){
  function tick(game,t,cam,cast){
     mirror?.set(cast);u.storm38.value=high?t:0
     const hero=game.players[0],distance=Math.hypot(cam.position.x-hero.x,cam.position.z-hero.z)
-    const portrait=game.silk.onLens||location.pathname.endsWith('/_review')
+    const portrait=game.silk.onLens
     film.focus=portrait&&!game.silk.active&&distance<3.12&&cam.fov<44?Math.max(1.,distance-.054):0
     const d=game.silk,dt=t-clock,reset=dt<0||dt>.27||!d.started||serial!==d.serial
     clock=t;serial=d.serial
@@ -486,10 +484,8 @@ export function illumination(scene,root,geo,scan,high,reset){
     u.hallHue.value[0].set(...hue)
  }
  const api={ready,toggle,detail,finish,status,tick,bounce,meter,mirror:(r,c,on)=>mirror?.render(r,c,on!==false),
-    dispose(){dead=true;if(scene.silkFinish===film)delete scene.silkFinish;abort.abort();clearTimeout(timer);toast?.remove();window.removeEventListener('keydown',key)
+    dispose(){dead=true;if(scene.silkFinish===film)delete scene.silkFinish;abort.abort();clearTimeout(timer);toast?.remove()
        mirror?.dispose();for(const g of simplified)g.dispose();for(const m of maps){m.dispose();m.image.close()}
-       if(window.silkLight===api)delete window.silkLight
     }}
- if(location.pathname.endsWith('/_review'))window.silkLight=api
  return api
 }

@@ -104,7 +104,6 @@ export function installSilverNPCs(scene, groundFn) {
           lineIdx: 0, lineTimer: 0
         })
       }
-      window.__silverNPCs = npcs
       return true
     })().catch(err => {
       console.error('Silver NPC init failed:', err)
@@ -138,7 +137,6 @@ export function installSilverNPCs(scene, groundFn) {
       const sideArena = !!(game?.silk || game?.dock || game?.tide)
       const show = ready && !sideArena && !!p0 && !!camera
 
-      if (typeof window !== 'undefined' && camera) window.__silverNpcCam = [camera.position.x, camera.position.y, camera.position.z]
       if (ready && p0) {
         const vale = inVale(p0)
         placeForMode(vale, game.players)

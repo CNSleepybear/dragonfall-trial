@@ -1,8 +1,12 @@
+import {mountRegalia} from './regalia.js'
+import {frameLens} from './framing.js'
+import {paintPortrait,portraitKeys,portraitStage} from './coverflow.js'
+import {preferences,sceneRatio,sceneFinish} from './finish.js'
 // Silver Sanctum playable battle mode (Silver Girls 5-roster action trial).
 import * as T from '../l-BkoRo2O1y41P.js'
 import { createSharedNPRUniforms } from '../actors/npr-material.js'
 import { createSilverActor } from './actor.js'
-import { SILVER_ROSTER, ARENA_INFO, ALL_CLIP_GROUPS, BATTLE_CLIP_GROUP, AJIAN_CLIP_GROUP, BATTLE_TIMING, CLIP_LABEL, approachAngle, clampAngle } from './roster.js'
+import { SILVER_ROSTER, ARENA_INFO, BATTLE_TIMING, approachAngle, clampAngle } from './roster.js'
 import { buildSanctum, createEnemyModel } from './world.js'
 import { GIRL_ATTACK_MARKERS } from '../actors/silver-clip-markers.js'
 import { JUMP_TOTAL_DURATION, JUMP_AIR_DURATION, JUMP_LAND_DURATION, dodgePlan } from '../actors/silver-action-math.js'
@@ -38,7 +42,10 @@ export class SilverGame {
   constructor(canvas, opts = {}) {
     this.canvas = canvas
     this.renderer = new T.a2({ canvas, antialias: true, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    const settings = preferences()
+    this.resizePixels = () => this.renderer.setPixelRatio(sceneRatio(innerWidth,innerHeight,settings))
+    this.resizePixels()
+    this.drawScene = sceneFinish(this.renderer,settings,this)
     this.renderer.setSize(window.innerWidth, window.innerHeight)
     if (T.S && 'outputColorSpace' in this.renderer) this.renderer.outputColorSpace = T.S
     if ('shadowMap' in this.renderer) { this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = 2 }
@@ -73,8 +80,7 @@ export class SilverGame {
     this.comboTimer = 0
     this.resultShown = false
     this.endTimer = 0
-    this.shakeT = 0
-    this.shakeMag = 0
+    this.calmView = settings.shake === false || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
     this.keys = new Set()
     this.camYaw = Math.PI
@@ -82,8 +88,6 @@ export class SilverGame {
     this.camDist = 7.8
     this.camTarget = new T.V(0, 1.1, 0)
     this.camPos = new T.V(0, 3, -7.8)
-    this.emoteMode = false
-    this.actionDrawerOpen = false
 
     this.best = this._loadBest()
     this._floatPool = []
@@ -94,6 +98,7 @@ export class SilverGame {
 
     this._bindInputs()
     this._buildStaticUI()
+    this.regalia=mountRegalia(this,settings)
   }
 
   _loadBest() {
@@ -131,6 +136,7 @@ export class SilverGame {
       return jobs[i]()
     })()))
 
+    await this.world.ready
     // Initialize units
     this.units = SILVER_ROSTER.map((profile, idx) => ({
       idx, profile, actor: this.actors[idx],
@@ -141,7 +147,7 @@ export class SilverGame {
       dodgeT: 0, dodgeDX: 0, dodgeDZ: 1, buffReprisal: 0, buffParry: 0,
       crouch: false, walkToggle: false, jumpT: 0, jumpHeight: 0, speed: 0,
       aiSkillCd: 6 + idx * 2, aiAttackCd: 0, aiPendingHit: null, aiCombo: 0,
-      emote: null, isPlayer: false
+      isPlayer: false
     }))
 
     this._renderSelectCards()
@@ -158,28 +164,25 @@ export class SilverGame {
   _renderSelectCards() {
     const wrap = $('select-cards')
     if (!wrap) return
-    wrap.innerHTML = SILVER_ROSTER.map((p, i) => {
-      const meta = this.manifest.characters.find(c => c.id === p.id)
-      return `<button class="pick-card ${i === this.selectedIdx ? 'picked' : ''}" data-pick="${i}" style="--pc:${p.color};--pa:${p.accent}">
-        <div class="pick-art"><img src="${meta.frontArt}" alt="${p.name}"></div>
-        <div class="pick-body">
-          <div class="pick-role">${p.role}</div>
-          <div class="pick-name">${p.name} <small>${p.en}</small></div>
-          <div class="pick-skill">战技 · ${p.skillName}</div>
-          <div class="pick-mini">${p.archetype}</div>
-        </div>
-      </button>`
-    }).join('')
+    if (this.soloIndex!=null) return
+    const panel=$('select-screen'), profile=SILVER_ROSTER[this.selectedIdx]
+    if (!wrap.hasChildNodes()) {
+      $('trial-portrait').innerHTML=portraitStage()
+      wrap.innerHTML=portraitKeys(SILVER_ROSTER,true)
+    }
+    paintPortrait(panel,profile.id,profile.name,profile.weaponName,profile.accent,
+      profile.archetype,profile.skillName,profile.skillDesc,true)
     wrap.querySelectorAll('[data-pick]').forEach(b => {
-      b.addEventListener('click', () => {
-        this.selectedIdx = Number(b.dataset.pick)
-        this.sfx.ui()
-        this._renderSelectCards()
-      })
-      b.addEventListener('dblclick', () => this.start({ charIdx: this.selectedIdx }))
+      const index=Number(b.dataset.pick)
+      b.classList.toggle('cf-center',this.selectedIdx===index)
+      b.classList.toggle('picked',this.selectedIdx===index)
+      b.setAttribute('aria-pressed',String(this.selectedIdx===index))
+      b.onclick=()=>{ this.selectedIdx=index; this.sfx.ui(); this._renderSelectCards() }
+      b.ondblclick=()=>this.start({charIdx:index})
     })
     document.querySelectorAll('[data-ally]').forEach(b => {
       b.classList.toggle('active', Number(b.dataset.ally) === this.allyCount)
+      b.setAttribute('aria-pressed',String(Number(b.dataset.ally) === this.allyCount))
       b.onclick = () => { this.allyCount = Number(b.dataset.ally); this.sfx.ui(); this._renderSelectCards() }
     })
     const bStart = $('btn-start-trial')
@@ -204,7 +207,8 @@ export class SilverGame {
     this._clearPickups()
     this.vfx.clear()
     this.world.resetLamps()
-    this.shakeT = 0; this.hitStop = 0
+    this.lens46 = this.hit46 = null
+    this.orbitVelocity = this.hitStop = 0
     this._floatPool.forEach(f => f.el.remove())
     this._floatPool.length = 0
     this.keys.clear()
@@ -230,7 +234,7 @@ export class SilverGame {
       u.parryT = 0; u.parryCd = 0; u.skillCd = 0; u.atk = null; u.comboGraceT = 0; u.skillTrailT = 0
       u.lockMove = 0; u.overrideTimer = 0; u.dodgeT = 0; u.jumpT = 0; u.jumpHeight = 0
       u.buffReprisal = 0; u.buffParry = 0; u.aiSkillCd = 6 + idx; u.aiAttackCd = 1.2; u.aiPendingHit = null
-      u.emote = null; u.crouch = false; u.walkToggle = false
+      u.crouch = false; u.walkToggle = false
       u.actor.lockTimer = 0; u.actor.lockClip = null; u.actor.overlay = null
       u.potionT = 0; u._perfectGiven = false; u.speed = 0; u.nextStage = 0; u.aiCombo = 0
       u.actor.trail?.clear()
@@ -260,8 +264,6 @@ export class SilverGame {
     $('select-screen').hidden = true
     $('pause-screen').hidden = true
     $('result-screen').hidden = true
-    $('action-drawer').hidden = true
-    this.actionDrawerOpen = false
     $('hud').hidden = false
     this.mode = 'playing'
     this._buildPartyBar()
@@ -271,6 +273,8 @@ export class SilverGame {
 
   _bindInputs() {
     window.addEventListener('resize', () => {
+      this.frozenView=null
+      this.resizePixels()
       this.renderer.setSize(window.innerWidth, window.innerHeight)
       this.camera.aspect = window.innerWidth / window.innerHeight
       this.camera.updateProjectionMatrix()
@@ -281,14 +285,15 @@ export class SilverGame {
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       this.sfx.ensure()
       if (this.mode === 'select') {
+        if (e.code==='Escape') {location.href='./index.html';return}
+        if (['Enter','Space'].includes(e.code) && e.target.matches?.('button:focus-visible:not([data-pick]),a:focus-visible')) return
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') { this.selectedIdx = (this.selectedIdx + 4) % 5; this._renderSelectCards() }
         else if (e.code === 'ArrowRight' || e.code === 'KeyD') { this.selectedIdx = (this.selectedIdx + 1) % 5; this._renderSelectCards() }
         else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); this.start({ charIdx: this.selectedIdx }) }
         return
       }
       if (e.code === 'Escape') {
-        if (this.actionDrawerOpen) this.toggleActionDrawer(false)
-        else if (this.mode === 'playing' || this.mode === 'paused') this.togglePause()
+        if (this.mode === 'playing' || this.mode === 'paused') this.togglePause()
         return
       }
       if (this.mode !== 'playing') return
@@ -297,6 +302,7 @@ export class SilverGame {
       if (e.repeat) return
       const u = this.units[this.activeIdx]
       switch (e.code) {
+        case 'KeyH': $('hud').classList.toggle('quiet46'); break
         case 'KeyJ': this.tryLight(u); break
         case 'KeyK': this.tryHeavy(u); break
         case 'Space': this.tryDodge(u); break
@@ -307,7 +313,9 @@ export class SilverGame {
         case 'KeyC': u.crouch = !u.crouch; u.crouch && (u.walkToggle = false); this.toast(u.crouch ? '蹲伏姿态（再按 C 起身）' : '起身', 1.2); break
         case 'KeyV': u.walkToggle = !u.walkToggle; u.walkToggle && (u.crouch = false); this.toast(u.walkToggle ? '慢步模式（V 切回奔跑）' : '奔跑模式', 1.2); break
         case 'KeyX': this.tryJump(u); break
-        case 'KeyB': this.toggleActionDrawer(); break
+        case 'KeyB': this.openForge?.(); break
+        case 'BracketLeft': this.cycleTarget?.(-1); break
+        case 'BracketRight': this.cycleTarget?.(1); break
         case 'Tab': this.cycleCharacter(); break
         default:
           if (/^Digit[1-5]$/.test(e.code)) this.switchTo(Number(e.code.slice(-1)) - 1)
@@ -319,22 +327,34 @@ export class SilverGame {
     this.canvas.addEventListener('contextmenu', e => e.preventDefault())
     let downInfo = null
     this.canvas.addEventListener('pointerdown', e => {
-      if (this.mode !== 'playing') return
+      if (this.mode !== 'playing' || downInfo) return
       this.sfx.ensure()
-      downInfo = { x: e.clientX, y: e.clientY, btn: e.button, moved: false }
+      downInfo = { id:e.pointerId, lastX:e.clientX, lastY:e.clientY, x: e.clientX, y: e.clientY, btn: e.button, moved: false }
       this.canvas.setPointerCapture?.(e.pointerId)
     })
     this.canvas.addEventListener('pointermove', e => {
-      if (!downInfo) return
+      if (!downInfo || e.pointerId !== downInfo.id) return
       const dx = e.clientX - downInfo.x, dy = e.clientY - downInfo.y
       if (Math.hypot(dx, dy) > 6) downInfo.moved = true
       if (downInfo.moved) {
-        this.camYaw -= (e.movementX || 0) * 0.0055
-        this.camPitch = Math.max(0.08, Math.min(1.05, this.camPitch + (e.movementY || 0) * 0.0045))
+        if (this.mode !== 'playing') return
+        if (this.autoLock && this.lock?.hp || downInfo.switched) {
+          if (!downInfo.switched && Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)) {
+            this.cycleTarget?.(Math.sign(dx))
+            downInfo.switched = true
+          }
+        } else {
+          this.camYaw -= (e.clientX-downInfo.lastX) * 0.0055
+          this.camPitch = Math.max(0.08, Math.min(1.05, this.camPitch + (e.clientY-downInfo.lastY) * 0.0045))
+        }
+        downInfo.lastX=e.clientX; downInfo.lastY=e.clientY
       }
     })
+    const cancelDrag = e => { if (e.pointerId === downInfo?.id) downInfo = null }
+    this.canvas.addEventListener('lostpointercapture', cancelDrag)
+    this.canvas.addEventListener('pointercancel', cancelDrag)
     this.canvas.addEventListener('pointerup', e => {
-      if (!downInfo) return
+      if (!downInfo || e.pointerId !== downInfo.id) return
       if (!downInfo.moved && this.mode === 'playing') {
         const u = this.units[this.activeIdx]
         if (downInfo.btn === 0) this.tryLight(u)
@@ -353,15 +373,6 @@ export class SilverGame {
     $('btn-pause-restart')?.addEventListener('click', () => this.start({ charIdx: this.activeIdx }))
     $('btn-pause-codex')?.addEventListener('click', () => { location.href = './silver-codex.html' })
     $('btn-pause-home')?.addEventListener('click', () => { location.href = './index.html' })
-    $('btn-pause-allsame')?.addEventListener('click', () => {
-      this.togglePause(false)
-      this.toggleActionDrawer(false)
-      this.deployed.forEach((idx, k) => {
-        const u = this.units[idx]
-        if (!u.down) u.actor.playClip(['dance', 'wave', 'heart', 'spin', 'peace'][k % 5], 0.2, 1, true)
-      })
-      this.toast('✦ 星庭小剧场 — 全员即兴演出！', 3)
-    })
     $('btn-res-allies')?.addEventListener('click', () => {
       this.allyCount = (this.allyCount + 2) % 6
       const label = this.allyCount === 0 ? '独行（仅出战角色）' : this.allyCount === 2 ? '三人小队（你 + 2 位 AI）' : '五人全团（你 + 4 位 AI）'
@@ -370,11 +381,6 @@ export class SilverGame {
       this.sfx.ui()
     })
     $('btn-pause-restart') && ($('btn-pause-restart').textContent = '从第一幕重新挑战')
-    $('btn-pause-npr')?.addEventListener('click', () => {
-      this.npr.mix = this.npr.mix > 0.5 ? 0 : 1
-      this._applyNPR()
-      $('btn-pause-npr').textContent = '渲染风格：' + (this.npr.mix > 0.5 ? 'NPR 二次元色阶' : 'PBR 原图材质')
-    })
     $('btn-result-retry')?.addEventListener('click', () => this.start({ charIdx: this.selectedIdx }))
     $('btn-result-codex')?.addEventListener('click', () => { location.href = './silver-codex.html' })
     $('btn-result-home')?.addEventListener('click', () => { location.href = './index.html' })
@@ -384,9 +390,7 @@ export class SilverGame {
     $('hud-btns')?.addEventListener('click', e => {
       const act = e.target?.dataset?.hud
       if (!act) return
-      if (act === 'npr') { this.npr.mix = this.npr.mix > 0.5 ? 0 : 1; this._applyNPR() }
-      else if (act === 'sound') { this.sfx.muted = !this.sfx.muted; e.target.textContent = this.sfx.muted ? '静音' : '音效' }
-      else if (act === 'drawer') this.toggleActionDrawer()
+      if (act === 'sound') { this.sfx.muted = !this.sfx.muted; e.target.textContent = this.sfx.muted ? '静音' : '音效' }
       else if (act === 'pause') this.togglePause()
       else if (act === 'codex') location.href = './silver-codex.html'
     })
@@ -427,7 +431,7 @@ export class SilverGame {
     // A player strike must not freeze indefinitely when its owner becomes an AI unit.
     // A pending AI attack may not discharge later when control switches back either.
     u.atk = null; u.aiPendingHit = null; u.parryT = 0; u.dodgeT = 0
-    u.comboGraceT = 0; u.overrideTimer = 0; u.emote = null
+    u.comboGraceT = 0; u.overrideTimer = 0
     this._cancelJump(u)
     if (!this.pendingSkills.some(c => c.u === u)) {
       u.lockMove = 0; u.actor.lockTimer = 0; u.actor.lockClip = null
@@ -468,7 +472,6 @@ export class SilverGame {
     }
     this.activeIdx = idx
     this.units.forEach((u, i) => { u.isPlayer = i === idx; u.actor.activeRing.visible = u.isPlayer && u.onField })
-    target.emote = null
     this.sfx.ui()
     this.toast(`出战切换 → ${target.profile.name} · ${target.profile.role}`, 1.8)
     this._buildPartyBar()
@@ -514,41 +517,9 @@ export class SilverGame {
     }
   }
 
-  toggleActionDrawer(force) {
-    this.actionDrawerOpen = force !== undefined ? force : !this.actionDrawerOpen
-    const el = $('action-drawer')
-    el.hidden = !this.actionDrawerOpen
-    if (this.actionDrawerOpen && !el.dataset.built) {
-      el.innerHTML = `<div class="ad-head"><b>星庭动作试演库 · 60 套（含剑术与 Ajian 全身动作）</b><button id="ad-close">收起 (B)</button></div>
-        <div class="ad-note">点选动作让当前角色立即表演（移动或攻击可随时打断）。</div>
-        <div class="ad-groups">${[BATTLE_CLIP_GROUP, AJIAN_CLIP_GROUP, ...ALL_CLIP_GROUPS].map(([g, en, items]) =>
-          `<div class="ad-g"><small>${g} · ${en}</small><div class="ad-grid">${items.map(([k, label]) => `<button data-emote="${k}">${label}</button>`).join('')}</div></div>`
-        ).join('')}</div>`
-      el.dataset.built = '1'
-      el.querySelector('#ad-close').onclick = () => this.toggleActionDrawer(false)
-      el.querySelectorAll('[data-emote]').forEach(b => {
-        b.onclick = () => this.performEmote(b.dataset.emote)
-      })
-    }
-  }
-
-  performEmote(clipName) {
-    const u = this.units[this.activeIdx]
-    if (u.down || this.pendingSkills.some(c => c.u === u) || this.mode !== 'playing') return
-    this._releaseControl(u)
-    if (this.actionDrawerOpen) this.toggleActionDrawer(false)
-    u.emote = { clip: clipName }
-    u.actor.lockTimer = 0; u.actor.lockClip = null
-    u.actor.playClip(clipName, 0.18, 1, true)
-    if ((clipName.startsWith('cb_') && !['cb_idle', 'cb_guard', 'cb_hit', 'cb_down'].includes(clipName)) || clipName === 'aj_wrist_flurry') u.actor.emitTrail(0.4)
-    u.lockMove = clipName.startsWith('cb_') ? 0.25 : 0.35
-    this.toast(`${u.profile.name} · ${CLIP_LABEL[clipName] || clipName}`, 2)
-  }
-
   // ---------------- Combat actions ----------------
   tryLight(u) {
     if (u.down || this.mode !== 'playing') return false
-    u.emote = null
     if (u.atk) {
       if (u.atk.kind === 'light' && u.atk.t > u.atk.dur * 0.25 && u.atk.stage < 2) u.atk.queued = true
       return false
@@ -618,7 +589,7 @@ export class SilverGame {
     }
     if (u.atk || u.dodgeT > 0.16 || u.lockMove > 0 || u.sta < 18) return false
     this._cancelJump(u)
-    u.emote = null; u.crouch = false
+    u.crouch = false
     u.sta -= 18
     u.dodgeT = 0; u.overrideTimer = 0; u.parryT = 0; u.comboGraceT = 0
     const tgt = this._softFaceTarget(u, 6.0)
@@ -646,7 +617,7 @@ export class SilverGame {
   tryDodge(u) {
     if (u.down || u.sta < 14 || u.dodgeT > 0 || this.pendingSkills.some(c => c.u === u) || this.mode !== 'playing') return false
     this._cancelJump(u)
-    u.emote = null; u.atk = null; u.crouch = false
+    u.atk = null; u.crouch = false
     u.actor.lockClip = null
     u.sta -= 14
     u._perfectGiven = false
@@ -672,7 +643,6 @@ export class SilverGame {
   tryParry(u) {
     if (u.down || u.parryCd > 0 || this.pendingSkills.some(c => c.u === u) || this.mode !== 'playing') return false
     this._cancelJump(u)
-    u.emote = null
     u.atk = null; u.aiPendingHit = null; u.dodgeT = 0; u.overrideTimer = 0; u.comboGraceT = 0
     u.parryCd = 0.95
     u.parryT = u.profile.parry
@@ -696,7 +666,7 @@ export class SilverGame {
     if (u.down || u.skillCd > 0 || this.mode !== 'playing') return false
     if (!byAI && u.sta < 20) { this.toast('耐力不足，稍候再战技', 1.2); return false }
     if (!byAI) u.sta -= 20
-    u.emote = null; u.atk = null; u.crouch = false; u.dodgeT = 0
+    u.atk = null; u.crouch = false; u.dodgeT = 0
     this._cancelJump(u)
     u.parryT = 0; u.aiPendingHit = null; u.comboGraceT = 0; u.overrideTimer = 0
     u.skillCd = u.profile.cd
@@ -799,7 +769,7 @@ export class SilverGame {
 
   tryJump(u) {
     if (u.down || u.jumpT > 0 || u.atk || u.dodgeT > 0 || u.lockMove > 0 || this.mode !== 'playing') return false
-    u.emote = null; u.crouch = false
+    u.crouch = false
     u.jumpT = JUMP_TOTAL_DURATION
     u._airTime = 0
     u.potionT = 0
@@ -1025,7 +995,7 @@ export class SilverGame {
       this.comboHits++; this.comboTimer = 3.2
       if (this.comboHits > this.stats.comboMax) this.stats.comboMax = this.comboHits
       this.sfx.hit(rawDmg > 60)
-      if (owner.atk || rawDmg > 70) this._impact(rawDmg > 60 ? 0.065 : 0.027, rawDmg > 60 ? 0.085 : 0.043)
+      if (owner.atk || rawDmg > 70) this._impact(rawDmg > 60 ? 0.065 : 0.027, rawDmg > 60 ? 0.085 : 0.043, e)
     }
 
     if (e.hp <= 0) {
@@ -1087,7 +1057,7 @@ export class SilverGame {
       this.vfx.ring(u.x, u.z, 3.2, 0xffd34d, 0.5, 1.1)
       this.vfx.sparks(u.x, 1.3, u.z, 0xffe08a, 36, 6, 0.7)
       this.addFloat(u.x, 2.2, u.z, '金闪 · 弹反！', '#ffd34d', true)
-      this._impact(0.085, 0.12)
+      this._impact(0.085, 0.12, attacker)
       if (attacker && attacker.hp > 0) {
         attacker.poise -= 85
         if (attacker.kind === 'boss') {
@@ -1117,7 +1087,7 @@ export class SilverGame {
     } else u.actor.triggerUpper('hurt', 0.3)
     this.sfx.hurt()
     if (u.isPlayer) {
-      this._impact(0.04, 0.10)
+      this._impact(0.04, 0.10, attacker)
       const vg = $('vignette')
       if (vg) { vg.classList.remove('flash'); void vg.offsetWidth; vg.classList.add('flash') }
       this.comboHits = 0
@@ -1273,16 +1243,15 @@ export class SilverGame {
       return
     }
 
-    // Skill cast lock stays committal; emote/step locks can be cancelled immediately by movement input
+    // Skill cast lock stays committal; step locks can be cancelled immediately by movement input
     if (input.len > 0.05 && u.actor.lockTimer > 0 && u.actor.lockClip !== 'magic' && u.parryT <= 0 && !this.pendingSkills.some(c => c.u === u) && !(u.skillTrailT > 0) && !u.atk) {
-      u.actor.lockTimer = 0; u.actor.lockClip = null; u.lockMove = 0; u.emote = null
+      u.actor.lockTimer = 0; u.actor.lockClip = null; u.lockMove = 0
     }
     // Skill cast / stand-up lock window: immobilize briefly
     if (u.actor.lockTimer > 0 || u.lockMove > 0) {
       u.speed = 0
       return
     }
-    u.emote = null
 
     // Dodge burst movement
     if (u.dodgeT > 0) {
@@ -1687,11 +1656,11 @@ export class SilverGame {
         const lu = clampAngle01(1 - u.overrideTimer / 0.40)
         a.poseSegment('ual_slide', lu, 0.08)
       } else {
-        if (a.player.current?.name !== u.overrideClip) a.playClip(u.overrideClip, 0.09, u.overrideSpeed)
+        if (a.player.current?.name !== u.overrideClip || a.player.loopStrafe) a.playClip(u.overrideClip, 0.09, u.overrideSpeed)
         a.player.speed = u.overrideSpeed
         a.player.paused = false
       }
-    } else if (a.lockTimer <= 0 && !u.emote) {
+    } else if (a.lockTimer <= 0) {
       let clip = a.player.has('cb_idle') ? 'cb_idle' : 'st_idle', spd = 1
       if (u.crouch) {
         if (u.speed > 0.1) {
@@ -1803,11 +1772,14 @@ export class SilverGame {
     for (const L of this.world.lamps) L.healCooldown = Math.max(0, L.healCooldown - dt)
   }
 
-  _impact(stop, magnitude) {
+  _impact(stop, magnitude, source) {
     this.hitStop = Math.max(this.hitStop || 0, stop)
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    this.shakeMag = Math.max(this.shakeMag * (this.shakeT / 0.19), magnitude)
-    this.shakeT = 0.19
+    if (this.calmView) return
+    const u=this.units?.[this.activeIdx]
+    const lateral=source&&u?(source.x-u.x)*Math.cos(this.camYaw)-(source.z-u.z)*Math.sin(this.camYaw):0
+    const last=this.hit46
+    const residual=last?last.scale*Math.exp(-last.age*13):0
+    this.hit46={age:0, scale:Math.max(magnitude,residual),side:lateral<0?-1:1}
   }
 
   _updateCamera(dt) {
@@ -1820,23 +1792,16 @@ export class SilverGame {
       this.camera.lookAt(0, 1.05, -2.2)
       return
     }
-    const gx = u.x, gz = u.z
-    const smooth = 1 - Math.exp(-8 * dt)
-    this.camTarget.x += (gx - this.camTarget.x) * smooth
-    this.camTarget.z += (gz - this.camTarget.z) * smooth
-    this.camTarget.y += ((this.world.ground?.(gx,gz) || 0) + 1.12 - this.camTarget.y) * smooth
-    const ox = Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist
-    const oy = Math.sin(this.camPitch) * this.camDist
-    const oz = Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist
-    let sx = 0, sy = 0
-    if (this.shakeT > 0) {
-      this.shakeT = Math.max(0, this.shakeT - dt)
-      const t = 0.19 - this.shakeT
-      const strength = this.shakeMag * (this.shakeT / 0.19) ** 2
-      sx = Math.sin(t * 84) * strength
-      sy = Math.sin(t * 59) * strength
-    }
-    this.camPos.set(this.camTarget.x + ox + sx, Math.max(0.45, this.camTarget.y + oy + sy), this.camTarget.z + oz)
+    const f=frameLens(this,u,dt), t=this.camTarget
+    const follow=1-Math.exp(-(u.speed>5?13:10)*dt)
+    t.x+=(u.x-t.x)*follow
+    t.z+=(u.z-t.z)*follow
+    t.y+=((this.world.ground?.(u.x,u.z)||0)+1.12+f.lift-t.y)*(1-Math.exp(-8*dt))
+    const s=Math.sin(this.camYaw),c=Math.cos(this.camYaw)
+    const arm=this.camDist+f.drive*.27+f.kick
+    const orbit=f.boom*f.weight,radius=Math.cos(this.camPitch)*arm
+    const side=Math.sin(orbit)*radius,back=Math.cos(orbit)*radius
+    this.camPos.set(t.x+s*back+c*side,t.y+Math.sin(this.camPitch)*arm+f.pitch,t.z+c*back-s*side)
     // Avoid camera sitting inside columns or lantern pedestals
     for (const col of this.world.columns) {
       const dx = this.camPos.x - col.x, dz = this.camPos.z - col.z, d = Math.hypot(dx, dz)
@@ -1861,7 +1826,10 @@ export class SilverGame {
       }
     }
     this.camera.position.copy(this.camPos)
-    this.camera.lookAt(this.camTarget.x + sx, this.camTarget.y + sy * 0.5, this.camTarget.z)
+    const lead=f.range*f.weight, aim=side*.097
+    this.camera.lookAt(t.x-s*lead+c*aim,t.y+f.pitch*.4,t.z-c*lead-s*aim)
+    this.camera.rotateZ(f.roll)
+    this.camera.updateMatrixWorld()
   }
 
   _pollGamepad(dt) {
@@ -1871,7 +1839,8 @@ export class SilverGame {
     const gp = pads && [...pads].find(p => p && p.connected)
     if (!gp) { this.padMove = null; this._gpSprint = false; this._prevPad = []; return }
     const b = gp.buttons.map(x => x.pressed || x.value > 0.45)
-    const pressed = i => b[i] && !this._prevPad[i]
+    const previous = this._prevPad
+    const pressed = i => b[i] && !previous[i]
     this._prevPad = b
 
     if (this.mode === 'select') {
@@ -1885,8 +1854,14 @@ export class SilverGame {
     const u = this.units[this.activeIdx]
     // Right stick camera
     const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0
-    if (Math.abs(rx) > 0.15) this.camYaw -= rx * 2.2 * dt
-    if (Math.abs(ry) > 0.15) this.camPitch = Math.max(0.08, Math.min(1.05, this.camPitch + ry * 1.5 * dt))
+    if (Math.abs(rx)<.28) this._flick = false
+    if (this.autoLock && this.lock?.hp) {
+      if (Math.abs(rx)>.7 && !this._flick) { this.cycleTarget?.(Math.sign(rx)); this._flick = true }
+    } else {
+      if (Math.abs(rx) > 0.15) this.camYaw -= rx * 2.2 * dt
+      if (Math.abs(ry) > 0.15) this.camPitch = Math.max(0.08, Math.min(1.05, this.camPitch + ry * 1.5 * dt))
+    }
+    if (pressed(14) || pressed(15)) this.cycleTarget?.(pressed(14) ? -1 : 1)
     const lx = gp.axes[0] || 0, ly = gp.axes[1] || 0
     const lm = Math.hypot(lx, ly)
     this.padMove = lm > 0.2 ? { x: lx / lm, z: -ly / lm, len: Math.min(1, lm) } : null
@@ -1907,6 +1882,12 @@ export class SilverGame {
     this._lastT = now
     const frame = Math.min(0.05, Math.max(0.001, rawDt || 0.016))
     this._pollGamepad(frame)
+    if (this.mode === 'select') return
+    // Keep polling the pad while reading a map or choosing a reward. The
+    // canvas under these DOM overlays only needs repainting on entry/resize.
+    const frozen=['paused','campfire','offering','fieldbook','forge'].includes(this.mode)
+    if(frozen && this.frozenView===this.mode)return
+    this.frozenView=frozen?this.mode:null
     const held = this.mode === 'playing' ? Math.min(this.hitStop || 0, frame) : 0
     this.hitStop = Math.max(0, (this.hitStop || 0) - held)
     const dt = this.mode === 'paused' ? 0 : frame - 0.88 * held
@@ -1956,12 +1937,12 @@ export class SilverGame {
       this.vfx.update(dt)
     }
 
+    this._updateCamera(frozen?0:frame)
     if (this.mode === 'playing' || this.mode === 'paused') {
       this.vfx.update(this.mode === 'paused' ? 0 : dt)
       this._updateHUD(dt)
     }
-    this._updateCamera(this.mode === 'paused' ? 0 : frame)
-    this.renderer.render(this.scene, this.camera)
+    this.drawScene(this.scene, this.camera)
   }
 
   _advanceEncounter(dt) {
@@ -2053,7 +2034,7 @@ export class SilverGame {
   _updateHUD(dt) {
     const u = this.units[this.activeIdx]
     // Bars
-    $('hud-name').textContent = `${u.profile.name} · ${u.profile.role}`
+    $('hud-name').textContent = u.profile.name
     $('hud-hp-fill').style.transform = `scaleX(${Math.max(0, u.hp / u.maxHp)})`
     $('hud-shield-fill').style.transform = `scaleX(${Math.min(1, u.shield / u.maxHp)})`
     $('hud-hp-text').textContent = `${Math.ceil(u.hp)} / ${u.maxHp}` + (u.shield > 0 ? ` (+${Math.ceil(u.shield)}盾)` : '')
@@ -2061,7 +2042,7 @@ export class SilverGame {
     const cdRatio = u.skillCd / u.profile.cd
     $('hud-skill-cd').style.height = `${Math.max(0, Math.min(1, cdRatio)) * 100}%`
     $('hud-skill-name').textContent = u.profile.skillName
-    $('hud-skill-time').textContent = u.skillCd > 0 ? u.skillCd.toFixed(1) : '就绪 Q'
+    $('hud-skill-time').textContent = u.skillCd > 0 ? u.skillCd.toFixed(1) : ''
     $('hud-flask').textContent = `× ${u.flasks}`
 
     // Skill box accent
@@ -2094,7 +2075,7 @@ export class SilverGame {
     if (this.soloIndex == null) $('btn-next-wave-now').hidden = this.waveActive || this.mode !== 'playing' || this.endTimer > 0
 
     // Toast & prompt handled via DOM classes
-    this._combatHint(u)
+    this._combatHint(u,boss,dt)
     this._promptAndMarkers(u)
     this._drawMinimap(u)
     this._uiTick += dt
@@ -2104,6 +2085,8 @@ export class SilverGame {
     const ebox = $('enemy-bars')
     if (ebox) {
       let bi = 0
+      const face = this.waveActive && this.lock?.hp && this._project(u.x,1.58+u.jumpHeight,u.z)
+      const occupied=[]
       for (const e of this.enemies) {
         if (e.hp <= 0 || e.kind === 'boss' || bi >= 16) continue
         const p = this._project(e.x, e.model.height + 0.35, e.z)
@@ -2117,7 +2100,11 @@ export class SilverGame {
           this._enemyBarPool.push(el)
         }
         el.style.display = 'block'
-        el.style.transform = `translate(${p.x - 34}px, ${p.y}px)`
+        let y=p.y
+        if(face && Math.abs(p.x-face.x)<54 && Math.abs(y-face.y)<31)y=face.y-34
+        while(y>20 && occupied.some(q=>Math.abs(q.x-p.x)<73 && Math.abs(q.y-y)<13))y-=14
+        occupied.push({x:p.x,y})
+        el.style.transform = `translate(${p.x - 34}px, ${y}px)`
         el.querySelector('.eb-hp i').style.transform = `scaleX(${Math.max(0, e.hp / e.maxHp)})`
         el.querySelector('.eb-po i').style.transform = `scaleX(${Math.max(0, e.poise / e.maxPoise)})`
         el.classList.toggle('stagger', e.state === 'stagger')
@@ -2127,10 +2114,11 @@ export class SilverGame {
     }
   }
 
-  _combatHint(u) {
+  _combatHint(u,boss,dt) {
     const box = $('duel-hint')
     const threat = nextThreat(this.enemies, u)
     const hot = threat && threat.remaining <= GOLD_WINDOW
+    this.regalia?.(u,boss,this.mode==='playing'?dt:0,threat,hot)
     const buff = Math.max(u.buffReprisal, u.buffParry)
     box.hidden = !threat && buff <= 0
     if (box.hidden) return
@@ -2244,36 +2232,5 @@ export class SilverGame {
     el.classList.add('on')
     clearTimeout(this._toastTimer)
     this._toastTimer = setTimeout(() => el.classList.remove('on'), dur * 1000)
-  }
-
-  getDebugState() {
-    const u = this.units[this.activeIdx]
-    return {
-      mode: this.mode,
-      activeIdx: this.activeIdx,
-      activeName: u?.profile.name,
-      allyCount: this.allyCount,
-      deployed: [...this.deployed],
-      onFieldCount: this.units.filter(x => x.onField).length,
-      x: u?.x, z: u?.z, yaw: u?.yaw, hp: u?.hp, maxHp: u?.maxHp, sta: u?.sta,
-      shield: u?.shield, skillCd: u?.skillCd, flasks: u?.flasks, clip: u?.actor.player.current?.name,
-      jumpY: +(u?.jumpHeight || 0).toFixed(3), jumpT: +(u?.jumpT || 0).toFixed(3), waveIdx: this.waveIdx, waveActive: this.waveActive,
-      enemiesAlive: this.enemies.filter(e => e.hp > 0).length,
-      enemiesHp: this.enemies.filter(e => e.hp > 0).map(e => ({ kind: e.kind, hp: e.hp, x: e.x, z: e.z, state: e.state })),
-      lampsLit: this.world.lamps.filter(l => l.lit).length,
-      stats: { ...this.stats },
-      score: this.score
-    }
-  }
-
-  // Test helper: teleport controlled character near a living enemy (for automated verification)
-  debugTeleportNearEnemy(dist = 2.0) {
-    const e = this.enemies.find(x => x.hp > 0)
-    if (!e) return false
-    const u = this.units[this.activeIdx]
-    u.x = e.x; u.z = e.z + dist
-    u.yaw = Math.atan2(e.x - u.x, e.z - u.z)
-    this.camYaw = Math.PI
-    return true
   }
 }

@@ -1,5 +1,6 @@
 // Enter through the actual main menu. Use the production WebGL renderer,
 // with real player input, followed by isolated fixtures for late-game modals.
+import { instrument } from './instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ try{
   await new Promise((ok,fail)=>{server.stdout.once('data',ok);server.on('error',fail);server.on('exit',fail)})
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,timeout:120000})
   const page=await browser.newPage({viewport:{width:1152,height:648},reducedMotion:'reduce'})
+  await instrument(page)
   page.setDefaultTimeout(240000)
   const errors=[]
   page.on('pageerror',e=>{console.error(e.stack);errors.push(e.stack)})
@@ -33,11 +35,11 @@ try{
   await page.waitForFunction(()=>window.__silverReady===true)
   console.log('Entered the field through title.')
   const frame=async (n,render=false)=>page.evaluate(({n,render})=>{
-    const g=window.__silverGame,draw=g.renderer.render
+    const g=window.__silverGame,draw=g.drawScene
     try{
-      g.renderer.render=()=>{}
+      g.drawScene=()=>{}
       for(let i=1;i<n;i++)g._loop(g._lastT+1000/60)
-      if(render)g.renderer.render=draw
+      if(render)g.drawScene=draw
       g._loop(g._lastT+1000/60)
       const u=g.hero,info={mode:g.mode,x:u.x,z:u.z,ground:g.world.ground(u.x,u.z),height:u.actor.outer.position.y,hero:u.profile.name,clip:u.actor.player.current.name,seen:g.wild.clues,kit:g.kit}
       if(render){
@@ -49,7 +51,7 @@ try{
         return {...info,visible,err:gl.getError()}
       }
       return info
-    }finally{g.renderer.render=draw}
+    }finally{g.drawScene=draw}
   },{n,render})
   const first=await frame(35,true)
   console.log(first)
@@ -111,6 +113,24 @@ try{
   assert.equal(combat.err,0)
   console.log('Post-victory contract opened and rendered')
   await shot('oath')
+  const target=()=>page.evaluate(()=>{const g=window.__silverGame;return g.enemies.indexOf(g.lock)})
+  const firstTarget=await target()
+  assert.ok(firstTarget>=0)
+  await page.keyboard.press('BracketRight')
+  const nextTarget=await target()
+  assert.ok(nextTarget>=0&&nextTarget!==firstTarget)
+  await page.keyboard.press('BracketLeft')
+  assert.equal(await target(),firstTarget)
+  await page.mouse.move(463,330)
+  await page.mouse.down()
+  await page.mouse.move(625,330,{steps:6})
+  await page.mouse.up()
+  assert.equal(await target(),nextTarget,'one target change per drag')
+  await page.keyboard.press('Tab')
+  assert.equal(await target(),-1)
+  await page.keyboard.press('Tab')
+  assert.ok(await target()>=0)
+  console.log('Keyboard, drag and free-look target selection passed.')
   await page.keyboard.press('Escape')
   await page.locator('#returnCamp').click()
   await page.waitForSelector('[data-act=wild]')

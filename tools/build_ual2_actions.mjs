@@ -4,6 +4,7 @@
 //   LayToIdle getup, Shield Break stagger, Melee Hook bash) WITHOUT changing GLB animation counts
 // - Reloads packed GLBs to measure per-girl physical weapon-tip velocity peaks -> silver-clip-markers.js
 // - Preserves all non-cb GLB animation bytes; backs up originals once to raw/pre_ual2_fullbody/
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -219,6 +220,7 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+  await labs(page)
   page.setDefaultTimeout(0)
   await page.goto(`http://127.0.0.1:${PORT}/expression-lab.html`, { waitUntil: 'domcontentloaded' })
   const markers = await page.evaluate(async (manifest) => {

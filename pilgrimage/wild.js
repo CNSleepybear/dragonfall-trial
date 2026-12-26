@@ -28,13 +28,10 @@ export async function enterWild(canvas){
   g.save=save
   g.npr.rim=1.43;g.nprShared.uSceneLight.value=.94
   g.vfx.ground=ground
-  g.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))
   g.camera.fov=g.baseFov=55;g.camera.far=440;g.camera.updateProjectionMatrix()
   g.fires=landmarks(g.scene)
-  window.__silverGame=g
   await g.loadAll()
   g.start({charIdx:r.hero,allyCount:0})
-  window.__silverReady=true
 }
 export class Wild extends Watch{
   _buildStaticUI(){bindWatch(this);bindField(this)}
@@ -73,6 +70,8 @@ export class Wild extends Watch{
     return answer
   }
   restoreCamp(i){
+    this.lens46=this.hit46=null
+    this.crowding=this.orbitVelocity=0
     const u=this.hero,c=camps[i]
     for(const l of this.wild.camps)this.world.setLampLit(l,true)
     u.x=c.x;u.z=c.z+(i===0?5:3.4);u.yaw=0
@@ -98,7 +97,7 @@ export class Wild extends Watch{
     this.loadout=describeStats(k)
   }
   get safe(){return !this.hunt&&!this.waveActive&&!this.hero.down&&!this.hero.atk&&!this.hero.potionT&&!this.hero.dodgeT&&!this.pendingSkills.length&&!this.hero.jumpT}
-  toggleActionDrawer(){
+  openForge(){
     if(this.mode!=='playing')return
     if(!this.safe)return this.toast('先脱离战斗，收招后再锻造')
     this.mode='forge';this.keys.clear();this.touchAxis=this.stick=null

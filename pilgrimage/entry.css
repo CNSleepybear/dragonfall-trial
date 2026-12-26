@@ -1,8 +1,90 @@
-.moonMenu nav:has([data-action=pilgrimage]) .inscription {height:3.55svh;font-size:clamp(14px,2.28svh,34px)}
-.moonMenu [data-action=pilgrimage] span {color:#ffe9b7;position:relative}
-.moonMenu [data-action=pilgrimage] span:after {content:'每日';font:500 .57em var(--song);color:#f8d59b;white-space:nowrap;position:absolute;left:109%;top:20%;border:1px solid #dcb0697d;line-height:1.45;letter-spacing:.17em;text-indent:.17em;padding:0 .28em;background:#351b10a8}
-@media(max-aspect-ratio:4/5){.moonMenu nav:has([data-action=pilgrimage]) .inscription {height:3.75svh;font-size:clamp(14px,1.97svh,24px)}}
-@media(max-height:510px) and (orientation:landscape){.moonMenu nav:has([data-action=pilgrimage]) .inscription {height:6.68svh;font-size:clamp(12px,3.3svh,18px)}}
-
-.moonMenu [data-action=wild] span{position:relative;color:#ffd7aa}
-.moonMenu [data-action=wild] span:after{content:'探索';position:absolute;left:110%;top:17%;white-space:nowrap;font:500 .57em/1.5 var(--song);color:#ffe3bd;letter-spacing:.14em;text-indent:.14em;background:#782f20a6;border:1px solid #ffc99485;padding:0 .25em}
+/* V45 title. Keep the artwork at its original aspect ratio, including ultrawide. */
+body[data-mode=home] #backdrop .painting{
+  inset:0;background:#161b1d url(../art/cover.webp) 58% 38%/cover no-repeat;
+  animation:df-breath 27s ease-in-out infinite alternate;transform-origin:66% 34%
+}
+body[data-mode=home] #backdrop .shade{
+  background:linear-gradient(90deg,#060a10bd 0%,#090e11ad 23%,#09101650 43%,transparent 63%),
+    linear-gradient(0deg,#05080beb,transparent 23%,transparent 85%,#0e101532),radial-gradient(ellipse 63% 92% at 57% 41%,transparent 57%,#080b1161)
+}
+@keyframes df-breath{to{transform:scale(1.043)}}
+@keyframes df-arrive{from{opacity:0;transform:translateX(-1rem)}}
+.df-title,.df-journeys{position:absolute;inset:0;color:#f7eed7;font-family:var(--song);text-shadow:0 2px 9px #000}
+.df-title{--left:8vw;--title:min(36vw,62svh);--entry:clamp(17px,3.02svh,42px)}
+.df-title button,.df-journeys button{position:relative;text-shadow:inherit;cursor:pointer;border:none;background:none;color:inherit;font-family:inherit;padding:0}
+.df-insignia{position:absolute;top:15%;left:var(--left);width:var(--title);animation:df-arrive 1.2s both}
+.df-insignia h1{margin:0;line-height:0}
+.df-insignia img{width:100%;filter:drop-shadow(0 2px 5px #000b)}
+.df-roman{margin:.55em 3% 0;display:flex;align-items:center;gap:.7em;color:#edd3a2;font:clamp(10px,1.78svh,27px)/1 Georgia,serif;letter-spacing:.59em}
+.df-roman i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#eed19ab5)}
+.df-roman i:last-child{transform:rotate(180deg)}
+.df-title nav{position:absolute;left:var(--left);top:42%;width:var(--title);display:grid;animation:df-arrive .9s .16s both}
+.df-title .df-path{display:flex;align-items:center;padding-left:16%;height:6.48svh;gap:.34em;font-size:var(--entry);text-align:left;transition:color .3s;color:#dfdbcf}
+.df-path span{white-space:nowrap;letter-spacing:.24em;transition:transform .35s}
+.df-title .df-path svg{height:1.06em;position:absolute;color:#ffdb97;left:2%;opacity:0;transition:.4s;transform:translateX(-30%)}
+.df-path b{font:normal .53em/1.4 var(--song);color:#f2d498;letter-spacing:.15em;border-inline:1px solid #b8956080;padding-inline:.47em .29em}
+.df-title .df-path:before{content:"";position:absolute;inset:5% 0 5% -4%;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,#c794484a 16%,#c28f4426 62%,transparent),
+    linear-gradient(90deg,transparent,#eec38797 30%,transparent 90%) top/100% 1px no-repeat,
+    linear-gradient(90deg,transparent,#eec38797 30%,transparent 90%) bottom/100% 1px no-repeat;transition:.32s}
+.df-title .df-path:is(:focus-visible,.highlight){color:#ffdf9d;text-shadow:0 0 .85em #f5c57477,0 1px 6px black}
+.df-title .df-path:is(:focus-visible,.highlight):before,.df-title .df-path:is(:focus-visible,.highlight) svg{opacity:1;transform:none}
+.df-title .df-path small{display:none}
+.df-title .df-path[data-action=continue] small{display:block;font-size:.53em;color:#e1d8c7;margin-left:.4em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
+.df-utilities,.df-edition{display:flex;align-items:center;position:absolute;bottom:max(5svh,env(safe-area-inset-bottom));font-size:clamp(13px,1.95svh,25px);letter-spacing:.12em}
+.df-utilities{left:calc(var(--left) + var(--title)*.155);gap:2em}
+.df-utilities button{display:flex;gap:.5em;align-items:center;letter-spacing:.14em;font-size:inherit;padding-block:.5em;color:#d8d0bc}
+.df-utilities svg{width:1.08em;color:#dbc294}
+.df-edition{right:4vw;gap:.8em;color:#e9d5b2;line-height:1.36}
+.df-edition img{width:2.7em}
+.df-edition small{font:normal .72em Georgia,var(--song);letter-spacing:.14em}
+.df-journeys{background:linear-gradient(90deg,#040707f7 0%,#0a1015e6 28%,#0b121aad 50%,transparent 77%),url(../art/moonwatch.webp) 72% 49%/cover}
+.df-destinations{position:absolute;left:9vw;inset-block:9%;width:min(44vw,73svh);display:flex;flex-direction:column}
+.df-journeys header{padding:0 0 2svh 3%;border-bottom:1px solid #d1ba844a}
+.df-journeys header small{letter-spacing:.48em;font:1.62svh Georgia;color:#e0bf88}
+.df-journeys h2{font:5svh/1.5 var(--song);margin:0;letter-spacing:.28em}
+.df-journeys nav{margin-top:1svh}
+.df-journeys nav button{display:flex;align-items:center;gap:.8em;width:100%;font-size:clamp(14px,2.72svh,35px);height:7svh;letter-spacing:.19em;padding-inline:3%;white-space:nowrap}
+.df-journeys nav em{font:.68em Georgia;color:#dcb782}
+.df-journeys nav small{font:.64em var(--song);color:#c7c4bd;letter-spacing:.07em;margin-left:auto}
+.df-journeys nav button.highlight{background:linear-gradient(90deg,#a07b3d57,transparent);box-shadow:inset 2px 0 #f2d09b}
+.df-journeys .folio{position:static;transform:none;display:flex;gap:1.8em;padding:2.2svh 3%;border-top:1px solid #d1ba844a;margin-top:1svh}
+.df-journeys .folio a{font-size:clamp(13px,2svh,24px);color:#d6cdb3}
+.df-journeys .df-return{margin:auto auto 0 3%;font-size:clamp(14px,2.2svh,28px);color:#ddceae;letter-spacing:.12em}
+.df-utilities .highlight,.df-journeys .highlight,.df-journeys .folio .highlight{color:#ffdc97}
+@media(max-aspect-ratio:6/5){
+ .df-title{--title:48vw;--left:5vw}
+ .df-destinations{width:70vw}
+}
+@media(max-aspect-ratio:4/5){
+ body[data-mode=home] #backdrop .painting{background-size:auto 63%;background-position:71% 0}
+ body[data-mode=home] #backdrop .shade{background:linear-gradient(0deg,#070b10 0%,#080c11 38%,#080c1194 58%,transparent 77%)}
+ .df-title{--left:14vw;--title:72vw;--entry:clamp(16px,2.58svh,32px)}
+ .df-insignia{top:31%}.df-title nav{top:49%}.df-title .df-path{height:5.8svh;padding-left:22%}
+ .df-title .df-path svg{left:7%}.df-utilities{bottom:4svh;left:50%;transform:translateX(-50%);white-space:nowrap}
+ .df-edition{bottom:auto;top:3.8svh;left:5vw;right:auto;font-size:12px}
+ .df-destinations{left:6vw;width:88vw;inset-block:12% 7%}
+ .df-journeys nav button{font-size:clamp(14px,4.3vw,29px);gap:.55em}
+ .df-journeys nav small{font-size:.68em}
+ .df-journeys .folio{gap:1.3em;white-space:nowrap}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .df-title{--title:39vw;--entry:clamp(12px,4.2svh,19px)}
+ .df-insignia{top:6%;width:31vw}.df-roman{font-size:8px}
+ .df-title nav{top:31%}.df-title .df-path{height:8.5svh}
+ .df-utilities{font-size:12px;bottom:3svh}
+ .df-destinations{inset-block:4%;width:59vw}.df-journeys nav button{height:7.8svh}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-mode=home] #backdrop .painting,.df-insignia,.df-title nav{animation:none}
+}
+body[data-mode=premiere] .panel.tidePanel:has(.members){width:min(94vw,820px);background:linear-gradient(120deg,#0a101af9,#161e25f7);border-color:#dbbd7f7a}
+.tidePanel .members:has(img){grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,14px)}
+.tidePanel .members:has(img) .btn{background:linear-gradient(#c2ad7911,#c2ad7909);border:1px solid #d4bd8038;padding:0 0 .65em;overflow:hidden;clip-path:polygon(0 9%,12% 0,100% 0,100% 100%,0 100%)}
+.tidePanel .members:has(img) .btn:is(.highlight,:focus-visible,:hover){border-color:#f3d29b;background:#e6b05518;transform:none}
+.tidePanel .members img{display:block;width:100%;height:clamp(48px,14svh,132px);object-fit:cover;object-position:center 28%;mask-image:linear-gradient(black 70%,transparent)}
+.tidePanel .members:has(img) .btn span{width:100%;padding:0;display:grid;gap:4px}
+.tidePanel .members:has(img) b{font-size:clamp(13px,2.25svh,22px)}
+.tidePanel .members:has(img) small{white-space:normal;font-size:clamp(10px,1.62svh,14px)}
+@media(max-width:550px){.tidePanel .members:has(img){grid-template-columns:repeat(3,minmax(0,1fr))}.tidePanel .members img{height:17vw}}
+@media(max-aspect-ratio:4/5){body[data-mode=home] #backdrop .shade{box-shadow:inset 0 18svh 11svh -15svh #05070ad9}.df-edition{filter:drop-shadow(0 2px 5px #000)}}

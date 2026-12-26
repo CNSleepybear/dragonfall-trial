@@ -1,6 +1,7 @@
 // End-to-end browser verification for the Silver Five game integration and Silver Codex.
 // Starts an isolated server.cjs on port 8142 (never touches Kimi's 7100 preview server).
 // Usage: npm run test:silver-browser
+import { instrument } from './instrument.mjs'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -27,24 +28,27 @@ const errors = []
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } })
   const page = await ctx.newPage()
+  await instrument(page)
   page.on('pageerror', e => errors.push('pageerror: ' + e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
   page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`) })
 
   // 1. Main game menu entry & integrity
   await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' })
+  await page.click('[data-action="journeys"]')
   await page.waitForSelector('[data-action="silver"]', { timeout: 30000 })
-  await page.waitForSelector('.folio a[href="./silver-codex.html"]', { timeout: 10000 })
+  await page.waitForSelector('a[href="./silver-codex.html"]', { timeout: 10000 })
   await page.waitForTimeout(1500)
   await page.screenshot({ path: 'stills/main-menu-silver-entry.jpg', type: 'jpeg', quality: 88 })
   console.log('[1/7] Main menu shows 星门试炼 and 白银图鉴 entries (SRI accepted).')
 
   // Navigate to Silver Codex via folio link
-  await page.click('.folio a[href="./silver-codex.html"]')
+  await page.click('a[href="./silver-codex.html"]')
   await page.waitForFunction(() => window.__codexReady === true, null, { timeout: 90000 })
   assert.ok(page.url().includes('silver-codex.html'))
   console.log('[2/7] Folio link opens Silver Codex cleanly.')
 
+  assert.equal(await page.locator('[data-tab="npr"], [data-npr], #btn-wireframe, a[download$="glb"], #btn-reset-save').count(), 0)
   // 2. Codex: character seals, action codex lighting, tabs & persistence
   for (let i = 0; i < 5; i++) {
     await page.click(`[data-char="${i}"]`)
@@ -151,6 +155,7 @@ try {
 
   // 4. Gameplay: enter Silver Trial from main menu button navigation
   await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' })
+  await page.click('[data-action="journeys"]')
   await page.waitForSelector('[data-action="silver"]', { timeout: 20000 })
   await page.click('[data-action="silver"]')
   await page.waitForFunction(() => window.__silverReady === true, null, { timeout: 90000 })
@@ -183,12 +188,10 @@ try {
   assert.equal((await page.evaluate(() => window.__silverGame.getDebugState())).clip, 'st_crouchIdle')
   await page.keyboard.press('KeyC')
 
-  // Action drawer with real B key & emote click
+  // Trial combat cannot be overridden by the old animation sampler.
   await page.keyboard.press('KeyB')
-  await page.waitForSelector('#action-drawer:not([hidden])')
-  await page.click('[data-emote="st_vault_L"]')
-  await page.waitForTimeout(300)
-  assert.equal((await page.evaluate(() => window.__silverGame.getDebugState())).clip, 'st_vault_L')
+  assert.equal(await page.locator('#action-drawer, [data-emote], [data-hud="npr"], #btn-pause-npr').count(), 0)
+  assert.equal(await page.evaluate(() => window.__silverGame.mode), 'playing')
   await page.keyboard.down('KeyW'); await page.waitForTimeout(600); await page.keyboard.up('KeyW')
 
   // Wait for wave 1 and fight

@@ -1,3 +1,4 @@
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -16,6 +17,7 @@ const errors = []
 try {
   for (const version of [1, 2]) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1 })
+    await labs(page)
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     page.on('requestfailed', request => errors.push(`${request.url()} ${request.failure()?.errorText}`))

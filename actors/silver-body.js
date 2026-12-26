@@ -3,12 +3,13 @@
 import { V as Vec3, a1 as Quat } from '../l-BkoRo2O1y41P.js'
 import { ClipPlayer } from './anim-player.js'
 import { GIRL_ATTACK_MARKERS } from './silver-clip-markers.js'
-import { clamp, smooth01, wrapPi } from './silver-action-math.js'
+import { clamp, smooth01, stepBlend, stepRate, wrap01, wrapPi } from './silver-action-math.js'
 
 const GROUND = new Set(['cb_idle', 'cb_guard', 'cb_hit', 'ual_consume', 'ual_stagger',
   'ual_slide', 'ual_land', 'st_crouchIdle', 'st_idle', 'st_standUp'])
 const GAIT = new Set(['st_walk', 'st_run', 'st_sprint', 'st_crouchWalk', 'st_sidestep_L',
   'st_sidestep_R', 'st_backstep_L', 'st_backstep_R'])
+const STEP = new Set(['st_sidestep_L', 'st_sidestep_R', 'st_backstep_L', 'st_backstep_R'])
 const STROKE = { cb_slash1: 1, cb_slash2: -1, cb_slash3: 0.5, cb_heavy: 0.32, cb_thrust: -0.2 }
 const mixRate = (rate, dt) => 1 - Math.exp(-rate * dt)
 
@@ -28,7 +29,12 @@ export class BattlePlayer extends ClipPlayer {
   constructor(bones, clips, profile) {
     super(bones, clips)
     this.markers = GIRL_ATTACK_MARKERS[profile.id]
-    this.hips = bones.findIndex(b => b.name === 'Hips')
+    this.loopStrafe = false
+    this.strideQ = new Float32Array(this.targetQ.length)
+    this.strideP = new Float32Array(this.targetP.length)
+    this.walkQ = new Quat()
+    this.stepMix = 1
+    this.pivot = 0
     this.grip = []
     if (!this.has('cb_idle')) return
     // Blend *target* tracks before crossfade. The snapshot already contains the
@@ -44,18 +50,59 @@ export class BattlePlayer extends ClipPlayer {
     this.tmp = new Quat()
   }
 
+  isStep(name) { return STEP.has(name) && this.has('st_run') && this.has('st_walk') }
+
+  play(name, fade, travel = false) {
+    if (!this.has(name)) return false
+    // A step and a dodge can have the same authored clip name. Force the
+    // snapshot path for restarts too, so the fade never uses a stale pose.
+    if (this.current === this.clips[name]) this.current = null
+    this.loopStrafe = travel && this.isStep(name)
+    this.pivot = name === 'st_sidestep_L' ? 1.32 : name === 'st_sidestep_R' ? -1.32 : 0
+    this.stepOffset = 0
+    this.reverse = name.startsWith('st_backstep')
+    this.stepMix = 1
+    return super.play(name, fade)
+  }
+
+  // The arena uses free playback, the campaign supplies an explicit phase.
+  // Wrap only the former. Never change loop metadata on the shared GLBs.
+  update(dt) {
+    if (!this.loopStrafe || this.paused) return super.update(dt)
+    const duration = this.current.duration
+    this.time = wrap01(this.time / duration + clamp(dt || 0, 0, .1) * this.speed / duration) * duration
+    this.paused = true
+    super.update(dt)
+    this.paused = false
+  }
+
+  // Sidesteps/backsteps are single evasions with a stationary recovery.
+  // Continuous travel uses the cyclic tracks, blended at common footfalls.
+  // Orientation is applied below to the lower body only.
+  travelPhase(u) { return wrap01(this.stepOffset + (this.reverse ? -u : u)) }
+
+  _travelPose(u) {
+    const phase = this.travelPhase(u)
+    const walk = this.clips.st_walk, run = this.clips.st_run, k = this.stepMix
+    if (k >= 1) return super._sampleInto(run, phase * run.duration)
+    super._sampleInto(walk, phase * walk.duration)
+    if (k <= 0) return
+    this.strideP.set(this.targetP)
+    this.strideQ.set(this.targetQ)
+    super._sampleInto(run, phase * run.duration)
+    for (let i = 0; i < this.targetP.length; i++)
+      this.targetP[i] += (this.strideP[i] - this.targetP[i]) * (1 - k)
+    for (let i = 0; i < this.targetQ.length; i += 4) {
+      this.tmp.fromArray(this.targetQ, i).slerp(this.walkQ.fromArray(this.strideQ, i), 1 - k).toArray(this.targetQ, i)
+    }
+  }
+
   _sampleInto(clip, time) {
     const marker = this.markers?.[clip.name]
     const u = time / clip.duration
     this.strokePhase = marker ? strikeTime(u, marker, clip.name === 'cb_heavy' ? 0.29 : 0.19) : u
-    super._sampleInto(clip, marker ? this.strokePhase * clip.duration : time)
-    // The two sidesteps are authored one-shots. When looping under lock-on,
-    // remove only their net hip displacement (~16 cm across a cycle). Keep
-    // their lateral sway and leave the original one-shot dodges untouched.
-    if (this.loopStrafe && (clip.name === 'st_sidestep_L' || clip.name === 'st_sidestep_R')) {
-      const v = clip._byBone.get(this.hips)?.translation?.values
-      if (v) this.targetP[this.hips * 3] -= (v[v.length - 3] - v[0]) * (smooth01(u) - 0.5)
-    }
+    if (this.loopStrafe) this._travelPose(u)
+    else super._sampleInto(clip, marker ? this.strokePhase * clip.duration : time)
     // Stride is unarmed. Preserve the free arm, reduce the right arm swing
     // and carry the blade clear of the knees/ground, including crouch-walk.
     if (!GAIT.has(clip.name) && clip.name !== 'st_crouchIdle') return
@@ -121,13 +168,42 @@ export class BodyMotion {
     return y
   }
 
+  steerStep(dt) {
+    const { outer, player } = this.a
+    if (!player.loopStrafe || !(dt > 0)) return
+    const dx = outer.position.x - this.last.x, dz = outer.position.z - this.last.z
+    const dist = Math.hypot(dx, dz)
+    if (!this.ready || dist > Math.max(.85, 16 * dt)) return
+    const speed = Math.min(8, dist / dt)
+    const first = player.fadeT === 0
+    const gain = first ? 1 : mixRate(20, dt)
+    player.stepMix += (stepBlend(speed) - player.stepMix) * gain
+    if (!player.paused) player.speed = stepRate(speed) * player.current.duration
+    if (speed < .12) return
+    const yaw = outer.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw)
+    const x = dx * c - dz * s, z = dx * s + dz * c
+    const back = player.current.name.startsWith('st_backstep')
+    // Hysteresis keeps a circular strafe from flipping as the lock rotates.
+    const reverse = back || z < -(player.reverse ? .20 : .48) * dist
+    if (reverse !== player.reverse) {
+      // Reflect the *sample* phase at this footfall, not the shared clock.
+      const u = player.time / player.current.duration
+      player.stepOffset = wrap01(player.travelPhase(u) + (reverse ? u : -u))
+      player.reverse = reverse
+    }
+    const aim = reverse ? Math.atan2(-x, -z) : Math.atan2(x, z)
+    const target = clamp(aim, -1.32, 1.32)
+    player.pivot += first ? target - player.pivot : clamp((target - player.pivot) * gain, -11 * dt, 11 * dt)
+  }
+
   update(dt) {
     const { outer, holder, player } = this.a
     const clip = player.current?.name
     const marker = player.markers?.[clip]
-    const gait = GAIT.has(clip)
+    const evade = STEP.has(clip) && !player.loopStrafe
+    const gait = GAIT.has(clip) && !evade
     const idle = clip === 'cb_idle' || clip === 'st_idle'
-    const active = gait || marker || GROUND.has(clip)
+    const active = gait || evade || marker || GROUND.has(clip)
     const root = outer.position, yaw = outer.rotation.y
     const c = Math.cos(yaw), s = Math.sin(yaw)
     if (!active) {
@@ -152,8 +228,9 @@ export class BodyMotion {
       const move = gait || idle
       this.lag += ((move ? speedZ - this.forward : 0) - this.lag) * mixRate(21, dt)
       this.sway += ((move ? speedX - this.side : 0) - this.sway) * mixRate(21, dt)
-      this.forward += (speedZ - this.forward) * follow
-      this.side += (speedX - this.side) * follow
+      // The next stride should not brake against a previous dash or lunge.
+      this.forward += ((move ? speedZ : 0) - this.forward) * follow
+      this.side += ((move ? speedX : 0) - this.side) * follow
       this.turn += (clamp(wrapPi(yaw - this.yaw) / dt, -8, 8) - this.turn) * follow
     }
     this.last.copy(root)
@@ -162,11 +239,29 @@ export class BodyMotion {
     // axes. The incoming envelope follows the player's own crossfade.
     const a = this.a
     let pitch = 0, bank = 0, twist = 0, hair = 0, arm = 0
+    if (player.loopStrafe) {
+      // Split counter-rotation along the spine. The hips lead each step,
+      // shoulders still guard the lock and the gaze stays on the opponent.
+      const pivot = player.pivot * fade
+      a._rotBoneLocal('Hips', 0, 1, 0, pivot)
+      a._rotBoneLocal('Spine', 0, 1, 0, -.45 * pivot)
+      a._rotBoneLocal('Chest', 0, 1, 0, -.35 * pivot)
+      a._rotBoneLocal('Head', 0, 1, 0, -.2 * pivot)
+    }
     if (gait || idle) {
       pitch = clamp(this.lag * 0.034, -0.16, 0.18)
       bank = clamp(-this.turn * 0.017 - this.sway * 0.021, -0.17, 0.17)
       twist = this.turn * 0.014
       hair = -pitch * 0.8
+    } else if (evade || clip === 'ual_slide') {
+      // Follow the original push, absorb the catch, then let hair settle.
+      const drive = smooth01(u / .25) * (1 - smooth01((u - .30) / .36))
+      const catchStep = smooth01((u - .45) / .26) * (1 - smooth01((u - .72) / .28))
+      const lateral = clip.startsWith('st_sidestep') ? (clip.endsWith('_L') ? 1 : -1) : 0
+      bank = lateral * (-.105 * drive + .052 * catchStep)
+      pitch = (clip.startsWith('st_backstep') ? -.06 : .052) * drive + .055 * catchStep
+      twist = -.054 * lateral * drive
+      hair = -.07 * drive + .105 * catchStep
     } else if (marker) {
       // Lead the shoulders with the spine, then let the arm and hair settle
       // in sequence. Release is normalized to each clip's real contact marker.
@@ -201,7 +296,7 @@ export class BodyMotion {
     const left = this.soleHeight(0, root.y), right = this.soleHeight(1, root.y)
     const low = Math.min(left, right)
     const support = left < right ? 0 : 1
-    const running = clip === 'st_run' || clip === 'st_sprint'
+    const running = clip === 'st_run' || clip === 'st_sprint' || (player.loopStrafe && player.stepMix > .5)
     const jumping = clip === 'cb_slash3' && u < 0.25
     const off = this.offset
     // Retain authored flight intervals during runs and the opening leap.
@@ -220,7 +315,7 @@ export class BodyMotion {
     for (let i = 0; i < 2; i++) {
       const p = this.point.setFromMatrixPosition(this.feet[i].matrixWorld)
       const prev = this.lastFoot[i]
-      if (this.ready && dt > 0 && i === support && clip !== 'ual_slide') {
+      if (this.ready && dt > 0 && i === support && !evade && clip !== 'ual_slide') {
         const x = p.x - prev.x, z = p.z - prev.z
         const speed = Math.hypot(x, z) / dt
         const grip = fade * (1 - smooth01((low + off.y - 0.01) / 0.045)) * (1 - smooth01((speed - 1.2) / 3.4))

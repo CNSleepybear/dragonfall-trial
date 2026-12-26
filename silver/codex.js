@@ -8,9 +8,10 @@ import { VFXManager } from './vfx.js'
 const $ = id => document.getElementById(id)
 const SAVE_KEY = 'dragonfall.silverCodex.v1'
 const TRIAL_BEST_KEY = 'dragonfall.silverTrial.best.v1'
-const TABS = ['lore', 'actions', 'art', 'npr']
-const TAB_NAMES = { lore: '角色档案', actions: '动作图鉴', art: '原画对比', npr: 'NPR 工坊' }
+const TABS = ['lore', 'actions', 'art']
+const TAB_NAMES = { lore: '角色档案', actions: '动作图鉴', art: '原画对比' }
 const TOTAL_CLIPS = ALL_CLIP_GROUPS.reduce((n, g) => n + g[2].length, 0)
+const CLIP_GROUP_DAILY = ALL_CLIP_GROUPS[0][0]
 const CLIP_GROUP_NAME = {}
 for (const [g, , items] of ALL_CLIP_GROUPS) for (const [k] of items) CLIP_GROUP_NAME[k] = g
 
@@ -103,14 +104,11 @@ export class SilverCodex {
     this.filter = 'all' // all | original | stride | unseen
     this.search = ''
     this.artMode = 'front' // front | back | compare
-    this.wireframe = false
 
     // Load persistence
     this.saveData = this._loadSave()
     this.seenChars = new Set(this.saveData.chars || [])
     this.seenClips = new Set(this.saveData.clips || [])
-    this.settings = this.saveData.settings || {}
-    Object.assign(this.npr, this.settings.npr || {})
 
     this._prevPad = []
     this._selReq = 0
@@ -122,8 +120,7 @@ export class SilverCodex {
   }
   _save() {
     this.saveData = {
-      chars: [...this.seenChars], clips: [...this.seenClips],
-      settings: { npr: { ...this.npr } }
+      chars: [...this.seenChars], clips: [...this.seenClips]
     }
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.saveData)) } catch {}
   }
@@ -134,14 +131,10 @@ export class SilverCodex {
 
     const p = new URLSearchParams(location.search)
     const ch = p.get('char')
-    if (ch !== null) {
-      let idx = Number(ch)
-      if (idx >= 1 && idx <= 5) idx -= 1
-      if (idx >= 0 && idx < 5) this.charIdx = idx
-    }
+    if (/^[1-5]$/.test(ch)) this.charIdx = Number(ch) - 1
     if (p.get('tab') && TABS.includes(p.get('tab'))) this.tab = p.get('tab')
     const cl = p.get('clip')
-    if (cl && CLIP_LABEL[cl]) this.currentClip = cl
+    if (cl && Object.hasOwn(CLIP_LABEL, cl)) this.currentClip = cl
 
     this._renderCharList()
     this._renderHeaderProgress()
@@ -152,11 +145,6 @@ export class SilverCodex {
     new ResizeObserver(() => this._resize()).observe(this.frame)
 
     await this.selectChar(this.charIdx, { initial: true })
-    window.__codex = {
-      app: this,
-      state: () => this.getState()
-    }
-    window.__codexReady = true
     this._lastT = performance.now()
     requestAnimationFrame(t => this._loop(t))
     return true
@@ -179,7 +167,7 @@ export class SilverCodex {
         clearTimeout(this._autoIdleTimer)
         this._autoIdleTimer = setTimeout(() => {
           if (actor.player === pl && !pl.current.loop) {
-            const target = CLIP_GROUP_NAME[pl.current.name] === '原创定制动作' ? 'idle' : 'st_idle'
+            const target = CLIP_GROUP_NAME[pl.current.name] === CLIP_GROUP_DAILY ? 'idle' : 'st_idle'
             this.playClip(target)
           }
         }, 600)
@@ -251,7 +239,6 @@ export class SilverCodex {
     this._renderLore()
     if (this.tab === 'actions') this._renderActions()
     if (this.tab === 'art') this._renderArt()
-    if (this.tab === 'npr') this._renderNPR()
 
     $('r-name').textContent = this.profile(idx).name
     $('r-title').textContent = `${this.meta(idx).title} · ${this.profile(idx).role}`
@@ -259,7 +246,6 @@ export class SilverCodex {
     $('r-swatches').innerHTML = this.meta(idx).palette.map(c => `<i style="background:${c}"></i>`).join('')
     document.querySelector('.right-panel').style.setProperty('--pc', this.profile(idx).color)
     document.querySelector('.right-panel').style.setProperty('--pa', this.profile(idx).accent)
-    $('badge-bones').textContent = `${actor.res.bones.length} 骨骼`
 
     if (!opts.keepClip) {
       // keep current clip for cross-character comparison
@@ -329,12 +315,10 @@ export class SilverCodex {
       if (tab === 'lore') this._renderLore()
       if (tab === 'actions') this._renderActions()
       if (tab === 'art') this._renderArt()
-      if (tab === 'npr') this._renderNPR()
     } else {
       this._renderLore()
       this._renderActions()
       this._renderArt()
-      this._renderNPR()
     }
     if (tab !== 'art' || this.artMode !== 'compare') { $('compare-overlay').hidden = true; this.exitCompareVisual() }
     try { history.replaceState(null, '', this._makeURL()) } catch {}
@@ -365,13 +349,10 @@ export class SilverCodex {
       <div class="sec-h">代表色卡（点击复制）</div>
       <div class="pal-row">${swatches}</div>
       <div class="cta-row">
-        <a class="cta-btn solid" href="./silver-play.html?char=${p.id}&autostart=1">带 ${p.name} 出战星庭 ⚔</a>
+        <a class="cta-btn solid" href="./silver-play.html?char=${p.id}">选用 ${p.name} · 前往星庭</a>
       </div>
-      <div class="sec-h">绑定与动作工艺档案</div>
-      <div class="record-box">
-        专属三节指骨链（拇指/食指/中指/无名指/小指各三节，指根高斯软独占权重）；双轴正交基对齐重定向；Strides CC0/MIT 动作双轴校验；NPR 卡通色阶与锐化高光。
-        <br>发型骨骼 ${p.id === 4 ? '短波波头（无长发骨，防呆处理）' : '双马尾 / 长发辅助骨随动'} · 专属武器：${p.weaponName}
-      </div>
+      <div class="sec-h">专属武器</div>
+      <div class="record-box">${p.weaponName}</div>
       <div id="codex-record" class="record-box"></div>
     `
     $('panel-lore').querySelectorAll('[data-copy]').forEach(b => {
@@ -408,7 +389,7 @@ export class SilverCodex {
   _clipPass(k) {
     const isBattle = k.startsWith('cb_')
     const isAjian = k.startsWith('aj_')
-    const isOrig = CLIP_GROUP_NAME[k] === '原创定制动作'
+    const isOrig = CLIP_GROUP_NAME[k] === CLIP_GROUP_DAILY
     if (this.filter === 'battle' && !isBattle) return false
     if (this.filter === 'ajian' && !isAjian) return false
     if (isBattle && ['original', 'stride', 'unseen', 'ajian'].includes(this.filter)) return false
@@ -428,11 +409,11 @@ export class SilverCodex {
     const p = this.profile()
     const html = `
       <div class="filter-bar" id="clip-filters">
-        <button data-f="all" class="${this.filter === 'all' ? 'active' : ''}">全部 41</button>
-        <button data-f="original" class="${this.filter === 'original' ? 'active' : ''}">原创 12</button>
-        <button data-f="stride" class="${this.filter === 'stride' ? 'active' : ''}">Stride 29</button>
+        <button data-f="all" class="${this.filter === 'all' ? 'active' : ''}">全部 60</button>
+        <button data-f="original" class="${this.filter === 'original' ? 'active' : ''}">日常 12</button>
+        <button data-f="stride" class="${this.filter === 'stride' ? 'active' : ''}">身法 29</button>
         <button data-f="battle" class="${this.filter === 'battle' ? 'active' : ''}">实战剑术 9</button>
-        <button data-f="ajian" class="${this.filter === 'ajian' ? 'active' : ''}">Ajian 全身 10</button>
+        <button data-f="ajian" class="${this.filter === 'ajian' ? 'active' : ''}">礼仪与步法 10</button>
         <button data-f="unseen" class="${this.filter === 'unseen' ? 'active' : ''}">未点亮 ${TOTAL_CLIPS - this.seenClips.size}</button>
       </div>
       <input id="clip-search" class="search-input" placeholder="搜索动作名 / 英文名，如：跑、左转、peace …" value="${this.search.replace(/"/g, '&quot;')}">
@@ -452,17 +433,17 @@ export class SilverCodex {
 
   _clipGroupsHTML() {
     const groups = this.filter === 'battle' ? [BATTLE_CLIP_GROUP] : this.filter === 'ajian' ? [AJIAN_CLIP_GROUP] : (this.filter === 'all' || this.search) ? [...ALL_CLIP_GROUPS, BATTLE_CLIP_GROUP, AJIAN_CLIP_GROUP] : ALL_CLIP_GROUPS
-    return groups.map(([g, en, items]) => {
+    return groups.map(([g, , items]) => {
       const list = items.filter(([k]) => this._clipPass(k))
       if (!list.length) return ''
       const isB = items[0][0].startsWith('cb_') || items[0][0].startsWith('aj_')
       return `<div class="clip-group ${isB ? 'battle-g' : ''}">
-        <div class="clip-group-head"><span>${g}</span><small>${en} · ${list.length}</small></div>
+        <div class="clip-group-head"><span>${g === AJIAN_CLIP_GROUP[0] ? '礼仪与步法' : g === CLIP_GROUP_DAILY ? '日常剪影' : g}</span><small>${list.length} 式</small></div>
         <div class="clip-grid">${list.map(([k, label]) => {
           const loop = this.actors[this.charIdx]?.player.clips[k]?.loop !== false
           const seen = this.seenClips.has(k)
           const battle = k.startsWith('cb_'), ajian = k.startsWith('aj_'), isExt = battle || ajian
-          return `<button class="clip-btn ${battle ? 'battle' : ''} ${ajian ? 'ajian' : ''} ${k === this.currentClip ? 'active' : ''} ${!isExt && seen ? 'seen' : ''}" data-clip="${k}" title="${k}">
+          return `<button class="clip-btn ${battle ? 'battle' : ''} ${ajian ? 'ajian' : ''} ${k === this.currentClip ? 'active' : ''} ${!isExt && seen ? 'seen' : ''}" data-clip="${k}" title="${label}">
             ${isExt ? '' : `<span class="star">✦</span>`}${label}<span class="lp ${battle ? '' : loop ? '' : 'hold'}">${battle ? '战' : ajian ? (loop ? '循' : '礼') : loop ? '循' : '定'}</span>
           </button>`
         }).join('')}</div>
@@ -499,9 +480,9 @@ export class SilverCodex {
     const actor = this.actors[this.charIdx]
     const clip = actor?.player.clips[k]
     const loop = clip ? clip.loop : true
-    const src = k.startsWith('cb_') ? 'Quaternius UAL2 剑术（CC0 1.0）· 双轴方向对齐 + 刃尖瞄准烘焙' : k.startsWith('aj_') ? 'Ajian Motion（MIT License, Ajian-Motion）· 全身脚踝 IK 重定向（不含阿笺人物资产）' : CLIP_GROUP_NAME[k] === '原创定制动作' ? '原创定制动作' : 'Stride 标准动作（MIT License, jakey）· 双轴对齐重定向'
-    el.innerHTML = `<h4>${CLIP_LABEL[k]} <small>${k}</small></h4>
-      <small>时长 ${(clip ? clip.duration : 0).toFixed(2)}s · ${loop ? '循环动作' : '一次性动作（演完定格）'}${k.startsWith('cb_') && BATTLE_TIMING[k] ? ` · 接触相位 ${Math.round(BATTLE_TIMING[k].hitFrac * 100)}%` : ''} · 来源：${src}</small>
+    const source = k.startsWith('cb_') ? 'Quaternius' : k.startsWith('aj_') ? 'Ajian Motion' : CLIP_GROUP_NAME[k] === CLIP_GROUP_DAILY ? '龙城' : 'Stride'
+    el.innerHTML = `<h4>${CLIP_LABEL[k]}</h4>
+      <small>${(clip ? clip.duration : 0).toFixed(2)} 秒 · ${loop ? '循环' : '演完定格'} · ${source}</small>
       <p>${CLIP_NOTES[k] || ''}</p>`
   }
 
@@ -516,7 +497,7 @@ export class SilverCodex {
       </div>
       ${this.artMode === 'compare'
         ? `<p class="lore-p">舞台画面已叠加正面原画，拖动画面中的金色分隔线（或下方滑块）左右扫动对比 2D 设定与实时 3D。</p>
-           <div class="npr-row"><span>分隔位置</span><input id="cmp-slider" type="range" min="0" max="100" value="50"><span id="cmp-val">50%</span></div>
+           <div class="compare-slider"><span>分隔位置</span><input id="cmp-slider" type="range" min="0" max="100" value="50"><span id="cmp-val">50%</span></div>
            <p class="lore-sub">建议搭配上方「全身正面 / 3/4 侧」机位与「甜美待机」动作对比。左侧为原始 2D 立绘，右侧为蒙皮实时渲染。</p>`
         : `<img class="art-preview" src="${this.artMode === 'back' ? m.backArt : m.frontArt}" alt="${m.name}原画">
            <p class="lore-sub" style="margin-top:8px">「${m.title}」· 腾讯混元 3D 图生 3D 多视图建模原画设定。</p>`}
@@ -606,62 +587,6 @@ export class SilverCodex {
     this.camGoal.dist = dist
     this.camGoal.ty = Math.max(0.3, Math.min(2.2, ty))
     if (Math.abs(dyTop) < 1.2 && Math.abs(curSpan - wantSpan) < 3) this._alignCompareActive = false
-  }
-
-  // ---------------- NPR workshop tab ----------------
-  _renderNPR() {
-    const n = this.npr
-    $('panel-npr').innerHTML = `
-      <div class="npr-row"><span>NPR ↔ PBR</span><input data-npr="mix" type="range" min="0" max="1" step="0.01" value="${n.mix}"><span id="nv-mix">${n.mix.toFixed(2)}</span></div>
-      <div class="npr-row"><span>贴图锐化</span><input data-npr="sharp" type="range" min="0" max="1.2" step="0.01" value="${n.sharp}"><span id="nv-sharp">${n.sharp.toFixed(2)}</span></div>
-      <div class="npr-row"><span>描边像素</span><input data-npr="outline" type="range" min="0" max="2.5" step="0.05" value="${n.outline}"><span id="nv-outline">${n.outline.toFixed(2)}</span></div>
-      <div class="npr-row"><span>边缘光强度</span><input data-npr="rim" type="range" min="0" max="2" step="0.05" value="${n.rim}"><span id="nv-rim">${n.rim.toFixed(2)}</span></div>
-      <div class="sec-h">舞台背景氛围</div>
-      <div class="preset-grid">
-        <button data-bg="0x1b2542" style="background:#1b2542">星夜蓝</button>
-        <button data-bg="0x3a2238" style="background:#3a2238">蔷薇雾</button>
-        <button data-bg="0xd9dcec" style="background:#d9dcec;color:#222">月白银</button>
-        <button data-bg="0x15262c" style="background:#15262c">雾青瓷</button>
-      </div>
-      <div class="sec-h">模型检视开关</div>
-      <div class="cta-row" style="margin-top:4px">
-        <button class="cta-btn outline" id="btn-wireframe">${this.wireframe ? '关闭' : '开启'}线框拓扑</button>
-        <button class="cta-btn outline" id="btn-rot-ped">旋转展示台</button>
-      </div>
-      <div class="cta-row">
-        <a class="cta-btn solid" href="${this.meta().glb}" download>下载当前角色 GLB（41 动作）</a>
-      </div>
-      <p class="lore-sub" style="margin-top:10px">提示：描边在蕾丝细带与发梢较密时可设为 0（默认干净卡通色阶）；开启线框可直观检查指骨蒙皮与袖摆网格拓扑。</p>
-    `
-    $('panel-npr').querySelectorAll('[data-npr]').forEach(inp => {
-      inp.oninput = () => {
-        const key = inp.dataset.npr, val = Number(inp.value)
-        this.npr[key] = val
-        $('nv-' + key).textContent = val.toFixed(2)
-        this.nprShared.uNprMix.value = this.npr.mix
-        this.nprShared.uSharp.value = this.npr.sharp
-        this.nprShared.uOutline.value = this.npr.outline
-        this.nprShared.uRim.value = this.npr.rim
-        for (const a of this.actors) {
-          if (!a) continue
-          for (const om of a.outlineMeshes) om.visible = this.npr.outline > 0.05 && this.npr.mix > 0.5 && !this.wireframe
-        }
-        this._save()
-      }
-    })
-    $('panel-npr').querySelectorAll('[data-bg]').forEach(b => {
-      b.onclick = () => { this.bgHex = Number(b.dataset.bg); this.scene.background = new T.C(this.bgHex) }
-    })
-    $('btn-wireframe').onclick = () => {
-      this.wireframe = !this.wireframe
-      for (const a of this.actors) {
-        if (!a) continue
-        for (const m of a.res.materials) m.wireframe = this.wireframe
-        for (const om of a.outlineMeshes) om.visible = !this.wireframe && this.npr.outline > 0.05 && this.npr.mix > 0.5
-      }
-      this._renderNPR()
-    }
-    $('btn-rot-ped').onclick = () => { this.autoRotate = !this.autoRotate }
   }
 
   // ---------------- Camera & modes ----------------
@@ -810,12 +735,6 @@ export class SilverCodex {
     $('camera-bar').querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => this.setCameraPreset(b.dataset.cam) })
     $('btn-lineup').onclick = () => this.toggleLineup(false)
     $('btn-roundtable').onclick = () => this.toggleLineup(true)
-    $('btn-reset-save').onclick = () => {
-      this.seenChars.clear(); this.seenClips.clear(); this._save()
-      this._renderCharList(); this._renderHeaderProgress()
-      if (this.tab === 'actions') this._renderActions()
-      this.toast('图鉴收录记录已重置')
-    }
     $('btn-play-pause').onclick = () => {
       const a = this.actors[this.charIdx]
       if (!a || this.lineup) return
@@ -829,13 +748,6 @@ export class SilverCodex {
       $('btn-quarter').textContent = this.speedMul === 1 ? '¼ 倍速' : '恢复 1×'
       $('btn-quarter').classList.toggle('toggle', true)
       $('btn-quarter').classList.toggle('on', this.speedMul !== 1)
-    }
-    $('btn-step').onclick = () => {
-      const a = this.actors[this.charIdx]
-      if (!a || this.lineup) return
-      a.player.paused = true
-      a.player.update(1 / 60)
-      this._updatePlayBtn()
     }
     $('scrub').addEventListener('input', e => {
       const a = this.actors[this.charIdx]
@@ -1010,37 +922,15 @@ export class SilverCodex {
     clearTimeout(this._ct)
     this._ct = setTimeout(() => el.classList.remove('on'), 2200)
   }
-
-  getState() {
-    const a = this.actors[this.charIdx]
-    return {
-      charIdx: this.charIdx,
-      name: this.profile(this.charIdx).name,
-      currentClip: this.currentClip,
-      clip: a?.player.current?.name,
-      paused: !!a?.player.paused,
-      time: a?.player.time || 0,
-      duration: a?.player.current?.duration || 0,
-      loop: a?.player.current?.loop !== false,
-      tab: this.tab,
-      lineup: this.lineup,
-      camPreset: this.camPreset,
-      seenChars: [...this.seenChars],
-      seenClips: [...this.seenClips],
-      loadedActors: this.actors.filter(Boolean).length,
-      outlineCount: a?.outlineMeshes?.length || 0
-    }
-  }
 }
 
 if (typeof document !== 'undefined' && document.getElementById('codex-canvas')) {
   const app = new SilverCodex(document.getElementById('codex-canvas'), document.getElementById('stage-frame'))
-  window.__codexApp = app
   try {
     await app.init()
   } catch (err) {
     console.error('Codex init failed:', err)
     const el = $('stage-loading')
-    if (el) { el.hidden = false; el.innerHTML = `<p style="color:#ff9aa8">图鉴加载失败：${err?.message || err}</p>` }
+    if (el) { el.hidden = false; el.innerHTML = `<p style="color:#ff9aa8">图鉴载入失败，请检查网络并启用 WebGL 2。<br><a href="./index.html">返回标题</a></p>` }
   }
 }

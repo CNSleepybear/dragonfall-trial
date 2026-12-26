@@ -39,7 +39,7 @@ function launch(save) {
   }
   const units=SILVER_ROSTER.map((profile,idx)=>({idx,profile,actor:idx===run.hero?actor:null}))
   Object.assign(g,{scene,world,save,run,soloIndex:run.hero,actors:[actor],units,sfx:silent,vfx:silent,npr:{},
-    omen:new Omens(scene,run,drop),drop,enemies:[],pickups:[],keys:new Set(),_floatPool:[],renderer:silent,
+    omen:new Omens(scene,run,drop),drop,enemies:[],pickups:[],keys:new Set(),_floatPool:[],renderer:silent,drawScene:noop,
     _updateHUD(){present(this)},_pollGamepad:noop,_lastT:0,time:0,shakeMag:0,camPos:new T.V(),camTarget:new T.V(),
     camera:new T.y(51,16/9,.08,260),toast:noop,addFloat:noop})
   g.start({charIdx:run.hero,allyCount:0})

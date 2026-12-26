@@ -1,4 +1,5 @@
 // Additional coverage: 2P co-op Silver Girls, Vale overlay singleton & placement, side trial menu & entry.
+import { instrument } from './instrument.mjs'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -18,6 +19,7 @@ const browser = await chromium.launch({
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await instrument(page)
   page.on('pageerror', e => errors.push('pageerror: ' + e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 250)) })
 
@@ -43,6 +45,7 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-action="home"]', { timeout: 10000 })
   await page.click('[data-action="home"]')
+  await page.click('[data-action="journeys"]')
   await page.waitForSelector('[data-action="vale"]')
   await page.click('[data-action="vale"]')
   await page.waitForSelector('.choose .cf-card.cf-center')
@@ -64,6 +67,7 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-action="home"]')
   await page.click('[data-action="home"]')
+  await page.click('[data-action="journeys"]')
   await page.waitForSelector('[data-action="silk"]')
   await page.click('[data-action="silk"]')
   await page.waitForSelector('[data-action="silk-0"]')

@@ -38,6 +38,8 @@ const attacks = [
   ['heavy', 0.95, 0.45, 0], ['heavy', 0.64, 0.205, 0, true], ['dodge', 0.54, 0, 0]
 ]
 const position = new Vec3()
+let strideFrames = 0, hipSum = 0, handPeak = 0, transitions = 0
+const strideSpeeds = [0, 0]
 let slopeError = 0, slopeSamples = 0
 let samples = 0, raw = 0, corrected = 0, peakError = 0, minBlade = Infinity
 for (let id = 0; id < 5; id++) {
@@ -152,6 +154,65 @@ for (let id = 0; id < 5; id++) {
   sa.update(1 / 60)
   assert.equal(sa.motion.lag, 0)
   assert.equal(sa.motion.turn, 0)
+  // Trial and Watch move the root before free playback. At 4.5 m/s, a
+  // clamped one-shot used to leave both feet frozen after ~0.61 seconds.
+  root.position.set(0,0,0)
+  root.rotation.y = 0
+  const bone = name => sa.boneByName[name].getWorldPosition(new Vec3())
+  for (const [clip,dx,dz] of [
+    ['st_sidestep_L',1,0], ['st_sidestep_R',-1,0],
+    ['st_backstep_L',0,-1], ['st_backstep_R',0,-1]
+  ]) {
+    let previous, lastTime = 0, cycles = 0, contacts = 0, drift = 0
+    for (let k = 0; k < 180; k++) {
+      sa.setLocomotion(clip, 1.48, .15)
+      root.position.x += 4.5 * dx / 60
+      root.position.z += 4.5 * dz / 60
+      sa.update(1/60)
+      root.updateMatrixWorld(true)
+      const toes = [bone('Toe_L'), bone('Toe_R')]
+      if (k >= 60) {
+        assert.notEqual(sa.player.time, lastTime, 'frozen stride ' + [id, clip, k])
+        if (sa.player.time < lastTime) cycles++
+        const heights = [sa.motion.soleHeight(0,0), sa.motion.soleHeight(1,0)]
+        const foot = heights[0] < heights[1] ? 0 : 1
+        if (heights[foot] < .02) {
+          contacts++
+          drift += toes[foot].distanceTo(previous[foot]) * 60
+        }
+        strideFrames++
+      }
+      lastTime = sa.player.time
+      previous = toes
+    }
+    assert.ok(cycles >= 3 && contacts >= 30 && drift / contacts < 1.7, [id,clip,cycles,contacts,drift/contacts])
+    assert.equal(sa.player.current.loop, false, 'authored one-shot must stay intact')
+    strideSpeeds[dx ? 0 : 1] += drift / contacts
+    const frozen = bone('Hand_R')
+    for (let k = 0; k < 10; k++) sa.update(0)
+    assert.ok(frozen.distanceTo(bone('Hand_R')) < .0001)
+    sa.playClip(clip, .09, 2.2)
+    assert.ok(!sa.player.loopStrafe && sa.player.time === 0)
+    sa.update(1/60)
+    assert.ok(bone('Hand_R').distanceTo(frozen) < .10, 'stale dodge snapshot')
+  }
+  // In the campaign, side run and dodge share a clip name but change how it
+  // is sampled. Compare first-frame deltas relative to the moving root.
+  const relative = name => bone(name).sub(root.position)
+  for (const side of [-1,1]) for (let j = 0; j < 20; j++) {
+    for (let k = 0; k < 15; k++) {
+      root.position.x += side * 4.85 / 60
+      tick({state:'run', moveForward:0, moveSide:side})
+    }
+    const hip = relative('Hips'), hand = relative('Hand_R')
+    root.position.x += side * 10 / 60
+    tick({state:'dodge', duration:.4, age:.012, phase:.03, yaw:0, dodgeYaw:side*Math.PI/2})
+    const jump = hip.distanceTo(relative('Hips'))
+    assert.ok(jump < .06)
+    hipSum += jump
+    handPeak = Math.max(handPeak, hand.distanceTo(relative('Hand_R')))
+    transitions++
+  }
 }
 assert.ok(peakError < 0.012, 'blade velocity peak drift ' + peakError)
 assert.ok(corrected < raw * 0.2)
@@ -162,3 +223,8 @@ console.log('Silver body • 5 rigs / 25 strikes • max peak error', (peakError
   'mm • min gait blade height', minBlade.toFixed(3), 'm')
 
 console.log('Vale standing contact:',slopeSamples,'samples, mean absolute error',(slopeError/slopeSamples*1000).toFixed(2),'mm')
+
+assert.ok(handPeak < .085 && hipSum / transitions < .025)
+console.log('Lock-on:', strideFrames, 'moving frames, lateral / reverse toe speed at ground contact',
+  ...strideSpeeds.map(v => (v / 10).toFixed(2)), 'm/s •', transitions, 'same-side dodges, hip mean / hand max delta',
+  (hipSum / transitions * 100).toFixed(2), '/', (handPeak * 100).toFixed(2), 'cm')

@@ -107,7 +107,10 @@ uniform float uShadeSoft;
   float fres = pow( 1.0 - clamp( dot( nrmT, vdirT ), 0.0, 1.0 ), 3.2 );
   vec3 rimC = mix( vec3( 0.76, 0.86, 1.0 ), vec3( 1.0, 0.90, 0.92 ), isSkin );
   float rimAmt = smoothstep( 0.42, 0.88, fres ) * smoothstep( -0.25, 0.35, ndl + 0.15 );
-  cel += rimC * rimAmt * uRim * 0.30;
+  // Suppress subpixel flashes on distant hair cards and dress embroidery.
+  // The authored broad rim is preserved on the face and in close views.
+  float rimStable = 1.0 - .84 * smoothstep(.09,.48,fwidth(fres)) * smoothstep(2.,5.5,vViewPosition.z);
+  cel += rimC * rimAmt * uRim * .30 * rimStable;
 
   // Keep the hand-painted local value, but let live light (including
   // contact flashes), shadow and the key's actual orientation reach the actor.
@@ -124,7 +127,7 @@ uniform float uShadeSoft;
       float horizon = smoothstep(-.28,.68,-dot(vdirT,keyT));
       float thinEdge = smoothstep(.065,.86,fres);
       float bounce = (.035+.115*horizon) * (.12+.88*edgeFacing) * thinEdge;
-      sceneCel += daylight * bounce * uRim;
+      sceneCel += daylight * bounce * uRim * rimStable;
     #endif
     cel = mix(cel,sceneCel,uSceneLight);
   }
@@ -132,7 +135,7 @@ uniform float uShadeSoft;
 }
 #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'moe-npr-v5'
+  m.customProgramCacheKey = () => 'moe-npr-v6'
   return m
 }
 

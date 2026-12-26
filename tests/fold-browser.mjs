@@ -1,5 +1,6 @@
 // Real game simulation -> production hero -> real WebGL 2 draw. A fixed clock
 // avoids stretches in the 2nd cut on slower test machines. No altered stats.
+import { instrument } from './instrument.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
@@ -11,6 +12,7 @@ try{
   await new Promise((ok,fail)=>{server.stdout.once('data',ok);server.on('error',fail)})
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,timeout:90000})
   const page=await browser.newPage({viewport:{width:960,height:540}})
+  await instrument(page)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.stack))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,900))})

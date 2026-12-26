@@ -41,7 +41,7 @@ function launch(save){
   }
   const units=SILVER_ROSTER.map((profile,idx)=>({idx,profile,actor:idx===hero?actor:null}))
   Object.assign(g,{scene:new T.a4(),world,save,soloIndex:hero,actors:[actor],units,sfx:silent,vfx:silent,npr:{},
-    fires:noop,enemies:[],pickups:[],keys:new Set(),_floatPool:[],renderer:silent,
+    fires:noop,enemies:[],pickups:[],keys:new Set(),_floatPool:[],renderer:silent,drawScene:noop,
     _updateHUD:noop,_pollGamepad:noop,_lastT:0,time:0,shakeMag:0,camPos:new T.V(),camTarget:new T.V(),
     camera:new T.y(55,16/9,.08,440),toast:noop,addFloat:noop,
     notices(kind,p,reward){this.dialog={kind,p,reward}}})

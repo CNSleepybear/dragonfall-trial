@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id)
 const on=(id,fn)=>$(id).addEventListener('click',fn)
 const home=()=>location.replace('./pilgrimage.html')
 const button=(id,txt,main=false)=>'<button class="btn '+(main?'primary':'ghost')+'" id="'+id+'">'+txt+'</button>'
-const toc=[['J','轻击'],['K','重击'],['F','弹反'],['Space','闪避'],['Q','战技'],['R','饮药'],['E','互动'],['X','跳跃'],['Tab','锁定']]
+const toc=[['J','轻击'],['K','重击'],['F','弹反'],['Space','闪避'],['Q','战技'],['R','饮药'],['E','互动'],['X','跳跃'],['Tab','锁定'],['[ ]','换敌']]
 export function setup(r,save){
   document.body.classList.add('night')
   const css=document.createElement('link');css.rel='stylesheet';css.href='./pilgrimage/watch.css';document.head.append(css)
@@ -18,7 +18,7 @@ export function setup(r,save){
   $('hud').insertAdjacentHTML('beforeend','<i id="reticle" hidden></i><div id="warning" hidden></div><div id="sigils"></div>')
   document.querySelector('.bottom-help').innerHTML='<span>WASD 移动</span><span>Shift 疾跑</span>'+toc.map(([k,t])=>'<span><kbd>'+k+'</kbd> '+t+'</span>').join('')
   $('pause-screen').innerHTML=`<div class="menu-box panel-gold shrine"><small class="eyebrow">长 夜 巡 礼　/　夜 深 ${r.depth}</small><h2>${area.name} · ${mode.name}</h2>
-    <p>${mode.desc}</p><p>${area.contract}　${area.condition}</p><p>${desc}</p>
+    <p>${mode.desc}</p><p>${area.contract}　${area.condition}</p><p>${desc}</p><p class="controls46">Tab 切换锁定　[ ] 或左右划动换敌　H 显隐按键提示</p>
     <div class="terms">${r.equipped.map(i=>relics[i].name+'　'+relics[i].desc).join('<br>')||'未佩戴遗物'}</div>
     <div class="stack">${button('continue','继续战斗　Esc',true)}${button('returnCamp','返回巡礼地图')}</div>
     <small>${save.volatile?'当前仅临时游玩，请开启本地存储。':'按战前进度续玩。返回地图会舍弃本战进展。'}</small></div>`
@@ -32,7 +32,7 @@ export function setup(r,save){
     <section id="stale"  class="overlay soft" hidden><div class="menu-box panel-gold shrine"><h2>巡礼记录已变更</h2><p>另一页已经更新该记录。本次没有覆盖存档。</p>${button('reloadMap','查看最新进度',true)}</div></section>`)
   $('result-screen').innerHTML='<div class="menu-box panel-gold shrine" id="receipt"></div>'
   if(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches){
-    $('hud').insertAdjacentHTML('beforeend','<div id="pad"><i></i></div><div id="touchBar">'+toc.slice(0,-1).map(([k,t])=>button('tap'+k,t)).join('')+'</div>')
+    $('hud').insertAdjacentHTML('beforeend','<div id="pad"><i></i></div><div id="touchBar">'+toc.slice(0,8).map(([k,t])=>button('tap'+k,t)).join('')+'</div>')
     document.body.classList.add('coarse')
   }
 }
@@ -157,7 +157,7 @@ export function showEnd(g){
   const desc=win?(q.story||'余烬已送回营地。换一位同行者，试试新的剑路。'):left?'本次携带的余烬已入库，尚未完成本区挑战。':(g.failure==='灯芯熄灭'?'敌人在金圈内会蚕食灯火。靠近拦截，成功弹反可修复 8 点。':LORDS[r.zone].tip)
   const list=win?[q.daily&&'今日巡令 +'+q.daily,q.weekly&&(r.leg>=0?'连狩周首胜 +':'每周巡境 +')+q.weekly,q.depth&&'夜深 '+q.depth+' 已开放',q.veteran&&'历练达成 · 生命上限 +8',q.record&&'本阶新纪录'].filter(Boolean).join('　·　'):''
   root.innerHTML=`<small class="eyebrow">${zones[r.zone].name}　/　${modes[r.mode].name}　/　夜深 ${r.depth}</small>
-    <h2>${win?'长夜破晓':left?'携烬归营':g.failure||'力竭'}</h2><p>${desc}</p>
+    <h2>${win?'长夜破晓':left?'携烬归营':g.failure||'力竭'}</h2><p>${desc}</p><p class="controls46">Tab 切换锁定　[ ] 或左右划动换敌　H 显隐按键提示</p>
     <div class="terms">${timeText(r.time)}　击败 ${r.kills}　弹反 ${r.parries}　完美闪避 ${r.dodges}</div>
     <h3>${win||left?'入库 +'+q.banked+' 余烬':'遗落 '+q.dropped+' 余烬'}</h3>
     <p>${win||left?list:(q.dropped?'重入本地区，靠近青色魂火按 E 拾回。再次阵亡会覆盖旧魂火。':'仓库里的余烬不受影响。')}</p>

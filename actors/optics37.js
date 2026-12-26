@@ -22,11 +22,6 @@ export function attachField(g,raw){
 export const switch37={value:1}
 export function look37(){return !!switch37.value}
 export function toggle37(){switch37.value=1-switch37.value}
-if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
- if(e.code==='F7'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-    e.preventDefault();toggle37()
- }
-})
 const shared=`
 varying vec4 t37;
 varying vec4 x37;

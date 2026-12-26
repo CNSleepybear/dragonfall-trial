@@ -1,3 +1,4 @@
+import {CF_HERO_GIRL_ID} from '../silver/coverflow.js'
 import {opening, LINK_WINDOW} from '../actors/combat-flow.js'
 import {X,Z,best,medal,limit} from './dock.js'
 const classes=['时计速斩','紫晶霜潮','蔷薇破韧','月华圣杖','齿轮风暴']
@@ -7,7 +8,7 @@ const routes='<div class="hRoutes"><div><b>西　吊桥</b>循金灯过桥，途
 export function menu(panel,btn,cast){
  return panel('沉钟船坞','夜渡　 /　单人挑战',
  '<div class="tidalText">第二声钟响前，击退北岸禁卫，取下铜舌，回南岸登舟。<br>首次移动或出招后开始计时，共 84 秒。</div>'+routes+
- '<p class="tideHint">选择角色出发　·　最快返航</p><div class="members">'+[2,0,1,3].map(i=>btn('dock-'+i,`<b style="color:${cast[i].color}">${cast[i].name}</b><small>${classes[i]}</small><small>${medal(i)?'◆ ':''}${best(i)?best(i).toFixed(2)+' 秒':'尚未返航'}</small>`)).join('')+
+ '<p class="tideHint">选择角色出发　·　最快返航</p><div class="members">'+[0,1,2,3,4].map(i=>btn('dock-'+i,`<img src="./art/silver-portraits/g${CF_HERO_GIRL_ID[i]}.webp" alt=""><b style="color:${cast[i].color}">${cast[i].name}</b><small>${classes[i]}</small><small>${medal(i)?'◆ ':''}${best(i)?best(i).toFixed(2)+' 秒':'尚未返航'}</small>`)).join('')+
  '</div><div class="tidalText">首次成功解锁「听潮」，下次提前一秒预警。<br>首声钟前走不同路线往返，可获「双渡」印记。</div><div class="trailNav">'+btn('home','返回标题')+'</div>','tidePanel dockPanel')
 }
 export function guide(panel,btn,g){

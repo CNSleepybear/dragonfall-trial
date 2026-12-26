@@ -70,5 +70,5 @@ body.clean>div:not(#cover){display:none!important}
 <p class="keys"><span>拖动转向　滚轮变焦　<kbd>WASD</kbd> 平移　<kbd>Q E</kbd> 升降　</span><kbd>P</kbd> 特写　<kbd>F7</kbd> 材质　<kbd>0</kbd> 回放　<kbd>G</kbd> 反弹光　<kbd>L</kbd> 锁曝光　<kbd>N</kbd> 灯火　<kbd>空格</kbd> 定格　<kbd>H</kbd> 显隐界面　<kbd>C</kbd> 存图</p></footer>
 <button id="restore">显示界面</button>
 <div id="cover"><small>龙城 · 逆月　 /　V41</small><h1>悬火绸廊</h1><span id="loading">正在点亮沿途的宫灯…</span><a href="./?vista=afterlight">返回游戏</a></div>
-<script type="module" integrity="sha384-K8nCZMXBP+xy00R1nRtkDpT34KrNCuKgTBFgtAhuFID8exIqB5xFKbi9EOlDGJwZ" src="silk/tour.js"></script>
+<script type="module" integrity="sha384-CcZt6KYM9FFHeZW8eQ390Q3es4XTU6u9lILJYj/uzI+Ds4zUZwX70H8y+7AcGN6O" src="silk/tour.js"></script>
 </body></html>

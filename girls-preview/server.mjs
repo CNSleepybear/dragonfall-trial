@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-let port = 7100, host = '0.0.0.0'
+let port = 7100, host = '127.0.0.1'
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
@@ -37,12 +37,12 @@ http.createServer((req, res) => {
   try {
     const u = decodeURIComponent((req.url || '/').split('?')[0])
     const rel = u === '/' || u === '' ? '/silver-girls.html' : u
-    const full = path.resolve(root, '.' + rel)
-    if (!full.startsWith(root)) { res.writeHead(403); res.end('Forbidden'); return }
+    const full = rel === '/silver-girls.html' ? path.join(root, 'tools/fixtures/silver-girls.html.txt') : path.resolve(root, '.' + rel)
+    if (!full.startsWith(root + path.sep)) { res.writeHead(403); res.end('Forbidden'); return }
     fs.stat(full, (err, st) => {
       if (err || !st.isFile()) { res.writeHead(404); res.end('Not Found'); return }
       res.writeHead(200, {
-        'Content-Type': MIME[path.extname(full).toLowerCase()] || 'application/octet-stream',
+        'Content-Type': MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream',
         'Content-Length': st.size,
         'Cache-Control': 'no-cache'
       })

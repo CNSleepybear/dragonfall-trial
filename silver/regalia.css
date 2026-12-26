@@ -1,0 +1,158 @@
+/* Gold filigree is confined to the silhouette. Keep the centre transparent. */
+@font-face{font-family:DFSong;src:url('../art/song.woff');font-display:swap}
+#hud{--rim:#e1bc79;--ivory:#fff1ce;--ink:#141115;--font46:DFSong,"Songti SC",serif;--edge:clamp(12px,1.85vw,36px);--crown:clamp(48px,5.3vw,75px);font-variant-numeric:tabular-nums}
+#hud::before{content:"";position:absolute;inset:0;background:linear-gradient(#100e1680,transparent 18%),radial-gradient(ellipse 33% 40% at 0 0,#070812a3,transparent),radial-gradient(ellipse 30% 28% at 100% 0,#07081280,transparent)}
+#hud #top-left,#hud #top-center,#hud #top-right{top:max(env(safe-area-inset-top),clamp(15px,2.8vh,32px));text-shadow:0 1px 3px #000,0 0 5px #161016cc;color:var(--ivory)}
+#hud #top-left{left:max(var(--edge),env(safe-area-inset-left));gap:12px;width:clamp(234px,25vw,380px);max-width:none}
+#hud #hero-status,#hud #score-box,#hud #top-center #boss-box{position:relative;border:none;box-shadow:none;background:transparent;border-radius:0;backdrop-filter:none}
+#hud #hero-status{padding:0 0 0 calc(var(--crown) + 11px);width:100%}
+#hud #hero-status::after{content:'';position:absolute;top:28px;left:0;right:0;height:1px;box-shadow:0 0 25px 16px #0b0b1340;z-index:-1}
+#hud .medal46{width:var(--crown);height:var(--crown);position:absolute;top:1px;left:0;border:1px solid var(--rim);padding:3px;border-radius:50%;background:radial-gradient(circle,#382a25 65%,#151317);box-shadow:0 0 0 2px #22181966,0 2px 10px #0009}
+#crest46{width:100%;height:100%;object-fit:cover;object-position:center 26%;border:1px solid #eed09877;border-radius:50%;display:block}
+.medal46::before,.medal46::after{content:"";position:absolute;inset:8%;transform:rotate(45deg);border:1px solid var(--rim);z-index:-1}
+.medal46::after{inset:auto auto -4px calc(50% - 4px);width:7px;height:7px;background:#cda56d;border:1px solid #fff1c5;z-index:1}
+#hud .hs-row{margin:0 0 5px;align-items:baseline;line-height:1}
+#hud #hud-name{font:500 clamp(16px,1.51vw,23px)/1.2 var(--font46);letter-spacing:.18em;color:var(--ivory)}
+#hud-hp-text{font:13px Georgia,serif;letter-spacing:.04em;color:#ffe8bf}
+#hud .bar{border-radius:0;background:#170f14ce;border:1px solid #edd29880;box-shadow:0 1px 4px #0008;transform:skewX(-21deg)}
+#hud .bar.hp,#hud .bar.boss-hp{height:10px}
+#hud #hud-hp-fill,#hud #boss-hp-fill{background:linear-gradient(to bottom,#ffcd8b62,transparent 37%,#6c0a1a70),linear-gradient(90deg,#992331,#e55c51 90%,#ff9981)}
+#hud .trace46{background:#ffc16a}
+#hud .bar.hp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#35141788 calc(20% - 1px) 20%)}
+#hud .bar.sta{height:6px;margin:4px 2px 0 -2px;border-color:#eed6ad61}
+#hud #hud-sta-fill{background:linear-gradient(90deg,#489c86,#ade5c8)}
+#hud.tired46 #hud-sta-fill{background:#fff0a0}
+#hud.danger46 #hud-hp-text{color:#ff9284}
+#hud.danger46 .medal46{border-color:#ff6b54;box-shadow:0 0 13px #c01111}
+#hud .skill-row{gap:5px;flex-wrap:nowrap;white-space:nowrap;align-items:center;margin:6px 0 0 -3px;font:13px var(--font46);color:var(--ivory)}
+#hud .skill-badge{position:relative;width:21px;height:21px;flex:none;border:1px solid #e6cb8a9c;border-radius:50%;background:linear-gradient(110deg,#080a15,var(--pc));padding:1px}
+#hud .skill-row svg{fill:currentColor;width:100%;height:100%;display:block}
+#hud .skill-meta{flex-direction:row;align-items:center;gap:4px}
+#hud .skill-meta b,#hud #hud-flask{font-weight:400;font-size:13px}
+#hud .skill-meta small{display:inline;color:#ffda91;font:13px Georgia,serif}
+#hud .flask-pill{display:flex;align-items:center;margin-left:6px;color:#cdffe6;gap:3px}
+#hud .flask-pill svg{width:19px;height:19px}
+#hud .skill-row kbd,#hud .bottom-help kbd{border:1px solid #f4dfaa65;font:12px Georgia,serif;color:#f6daad;background:#0d0e15a1;padding:1px 4px;border-radius:1px;box-shadow:none}
+#hud #questNight{position:relative;border:0;background:linear-gradient(90deg,#0c0c178c,transparent);margin:2px 0 0 5px;padding:4px 16px;line-height:1.5;min-width:220px;max-width:100%;width:100%}
+#hud #questNight::before{content:'';position:absolute;top:8px;bottom:0;left:0;width:1px;background:linear-gradient(var(--rim),#f4b96325)}
+#hud #questNight::after{content:'';position:absolute;top:9px;left:-3px;width:5px;height:5px;transform:rotate(45deg);background:#e5be77;border:1px solid var(--ivory);box-shadow:0 0 6px #c3823980}
+#hud #questNight b{font:13px var(--font46);color:#fff0cb}
+#hud #questNight strong{font:15px var(--font46);letter-spacing:.09em;color:#ffdb8f}
+#hud #questNight small{font:12px var(--font46);color:#e2d7c5;line-height:1.52}
+#hud #top-center{width:min(45vw,650px);gap:6px}
+#hud #top-center #boss-box{width:100%;padding:0 16px 4px;background:radial-gradient(ellipse,#100c1199,transparent 70%)}
+#hud #boss-name{font:clamp(15px,1.58vw,23px) var(--font46);letter-spacing:.16em;color:#fff0cb;margin:0 0 9px}
+#hud .bar.boss-poise{height:4px;border-width:0;margin-top:3px}
+#hud .bar.boss-hp{height:9px}
+#hud #boss-box::before,#hud #boss-box::after{content:'';position:absolute;bottom:11px;width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--ivory);background:#cea36c;box-shadow:0 0 0 2px #19131d99}
+#hud #boss-box::before{left:1px}
+#hud #boss-box::after{right:1px}
+#hud #wave-info{color:#ede2cf;font:13px var(--font46);border:0;background:linear-gradient(90deg,transparent,#110d195c,transparent);padding:2px 24px 7px;box-shadow:none;gap:12px;max-width:100%}
+#hud #wave-info b{font:17px var(--font46);letter-spacing:.22em;color:var(--ivory)}
+#hud #wave-info::after{content:'';height:1px;position:absolute;bottom:0;left:15%;right:15%;background:linear-gradient(90deg,transparent,#efca86a8,transparent)}
+#hud #top-right{right:max(var(--edge),env(safe-area-inset-right));gap:8px;z-index:4}
+#hud #score-box{padding:0;gap:10px;font:14px var(--font46)}
+#hud #score-box::before{content:'';width:9px;height:15px;background:linear-gradient(115deg,#fff4d6,#db9953 65%,#9d4228);clip-path:polygon(44% 0,100% 64%,50% 100%,0 68%)}
+#hud #score-box b{font:22px Georgia,serif;color:#ffe2ab}
+#hud #score-box span:last-of-type{font:15px Georgia,serif;padding-left:12px;border-left:1px solid #dec19380}
+#hud #hud-btns{position:relative;display:flex;gap:8px;max-width:none;flex-wrap:nowrap}
+#hud #hud-btns button{position:relative;flex:none;display:grid;place-items:center;padding:0;margin:0;min-height:0;width:33px;height:33px;color:#ffeac0;font-size:0;border:0;border-radius:50%;background:radial-gradient(circle,#171520bd 0,#13121b8a 50%,transparent 72%);box-shadow:none;transition:color .12s,background .12s}
+#hud-btns button::before{content:'';display:block;position:absolute;inset:6px;background:currentColor;mask:var(--glyph) center/contain no-repeat;filter:drop-shadow(0 1px 1px #000)}
+#hud #hud-btns button:is(:hover,:focus-visible){color:#fff8e7;background:#48382ee0;outline:1px solid var(--rim)}
+#hud #hud-btns button:is(:hover,:focus-visible)::after{content:attr(data-tip);font:12px var(--font46);position:absolute;top:108%;right:-3px;width:max-content;padding:5px 8px;color:var(--ivory);background:#13111aeb;z-index:5}
+#hud #hud-btns button[aria-pressed=false]{color:#c5d1d4;opacity:.8}
+#hud #minimap{border:1px solid #dec292aa;box-shadow:0 0 0 3px #191521a1,0 0 0 4px #ffd59266,0 4px 14px #08070c80;margin:6px 4px 0 0;opacity:.92;height:clamp(88px,15vh,135px);width:auto}
+#hud #reticle{width:10px;height:10px;background:#fff9cb;border:2px solid #443632;box-shadow:0 0 5px #fbdb8d}
+#hud #reticle::after{position:absolute;content:'';inset:-5px;border:1px solid #ffedbd;box-shadow:0 0 4px #150f16}
+#hud .enemy-bar{filter:drop-shadow(0 1px 2px #1a1117)}
+#hud .enemy-bar .eb-hp i{background:#e37561}
+#hud .enemy-bar .eb-hp,#hud .enemy-bar .eb-po{border-radius:0}
+#hud #duel-hint{bottom:16%;padding:8px 36px;min-width:240px;font:15px var(--font46);letter-spacing:.07em;background:linear-gradient(90deg,transparent,#130d14d9 19%,#130d14d9 81%,transparent)}
+#hud #duel-hint i{transform-origin:left}
+#hud #bearing46{position:absolute;left:calc(50% - 11px);bottom:calc(16% + 47px);width:22px;height:22px;border:1px solid currentColor;border-radius:50%;color:#ff9886;background:#1b10189e;box-shadow:0 1px 4px #171113}
+#bearing46::before{content:'';position:absolute;left:4px;right:4px;top:-6px;height:15px;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%);background:currentColor}
+#hud #bearing46.gold{color:#ffe391}
+#hud #prompt{letter-spacing:.1em;bottom:10%;font:15px var(--font46)}
+#hud #toast{bottom:7.8%;top:auto;font:14px var(--font46);color:var(--ivory);background:linear-gradient(90deg,transparent,#120e16c9 20%,#120e16c9 80%,transparent)}
+#hud:has(#prompt:not(:empty)) #toast{visibility:hidden}
+#hud .bottom-help{font:13px var(--font46);border:0;background:linear-gradient(90deg,transparent,#0c0d16a8 10%,#0c0d16a8 90%,transparent);box-shadow:none;text-shadow:0 1px 3px black;bottom:1.6%;padding:5px 24px;max-width:96vw;gap:13px}
+#hud.engaged46 .bottom-help,#hud.quiet46 .bottom-help,.coarse #hud .bottom-help,.coarse #hud .skill-row kbd,.coarse #hud #questNight small{display:none}
+#loading-screen.overlay{background:radial-gradient(ellipse at 55% 35%,#0e101739,#080a10ee),url('../art/moonwatch.webp') center 36%/cover}
+#loading-screen .load-box{color:#fceccd;padding:40px 5vw;background:linear-gradient(90deg,transparent,#121016b8 23%,#131017bc 77%,transparent);border:0;box-shadow:none;text-shadow:0 2px 5px #090811;font-family:var(--font46,DFSong)}
+#loading-screen .load-box h1{color:#fff2cf;font:clamp(23px,3.1vw,45px) DFSong,serif;letter-spacing:.25em}
+#loading-screen .load-bar{height:3px;border:0;border-radius:0;background:#f5e0ae4d}
+#loading-screen #load-bar-fill{background:#ffe7a6}
+#pause-screen .controls46{font-size:13px;color:#e2cb99}
+@media(max-width:980px),(max-height:570px){
+ #hud{--crown:44px;--edge:12px}
+ #hud #top-left{width:216px;gap:6px}
+ #hud #top-center{width:42vw}
+ #hud #hud-btns{gap:3px}
+ #hud #hud-btns button{width:31px;height:31px}
+ #hud #hero-status{padding-left:52px}
+ #hud #hud-name{font-size:15px}
+ #hud .skill-row{margin:4px 0 0 -2px}
+ #hud .skill-meta b,#hud .skill-row kbd,#hud #hud-flask,#hud .skill-meta small,#hud #questNight small{font-size:11px}
+ #hud .skill-badge{width:18px;height:18px}
+ #hud #questNight{padding:3px 10px;min-width:175px}
+ #hud #questNight b,#hud #wave-info{font-size:11px}
+ #hud #wave-info b,#hud #questNight strong{font-size:13px}
+ #hud #score-box b{font-size:17px}
+ #hud #score-box,#hud #toast,#hud #prompt,#hud #duel-hint{font-size:12px}
+ #hud .bottom-help{gap:8px;font-size:11px}
+ #hud #duel-hint{bottom:22%;padding:5px 24px;min-width:185px}
+ #hud #bearing46{bottom:calc(22% + 37px);width:18px;height:18px;left:calc(50% - 9px)}
+ #hud #boss-name{font-size:14px;margin-bottom:5px}
+ #hud #top-right{gap:3px}
+}
+@media(max-width:770px){
+ #hud #top-center{top:100px;width:68vw}
+ #hud #wave-info{display:none}
+ #hud #minimap,#hud .bottom-help{display:none}
+ #hud .skill-row kbd{display:none}
+ #hud #top-left{width:48vw}
+ #hud #hero-status{max-width:210px}
+ #hud #questNight{min-width:0;width:86vw;max-width:86vw}
+ #hud.engaged46 #questNight{display:none}
+ #hud #top-right{max-width:none}
+ #hud #hud-btns{max-width:44vw;justify-content:flex-end;flex-wrap:wrap}
+ #hud #hud-btns button{width:30px;height:30px}
+ #hud #toast,#hud #prompt{bottom:26%}
+ #hud #duel-hint{bottom:32%}
+ #hud #bearing46{bottom:calc(32% + 37px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #hud #top-left,#hud #top-right,#hud #top-center{top:max(env(safe-area-inset-top),7px)}
+ #hud #top-left{width:25vw}
+ #hud #top-center{width:42vw}
+ #hud #wave-info,#hud .bottom-help,#hud #questNight small,#hud #minimap{display:none}
+ #hud #boss-name{font-size:12px}
+ #hud #prompt,#hud #toast{bottom:5%;max-width:42vw;white-space:normal}
+ #hud #duel-hint{bottom:14%}
+ #hud #bearing46{bottom:calc(14% + 35px)}
+ #hud #hud-btns{max-width:24vw}
+ #hud #questNight{min-width:190px}
+ #hud #hero-status{min-width:155px}
+}
+@media(max-width:460px){
+ #hud #score-box span:first-of-type:not(:last-of-type){display:none}
+ #hud #score-box{gap:6px}
+ #hud #score-box span:last-of-type{padding-left:7px}
+ #hud #hud-btns{max-width:47vw;gap:2px}
+ #hud #hud-hp-text{font-size:11px}
+ #hud #hud-name{letter-spacing:.06em}
+ #hud #hero-status{padding-left:47px}
+ #hud{--crown:40px}
+}
+@media(max-width:365px){
+ #hud #hud-btns{gap:0}
+ #hud #hud-btns button{width:28px}
+ #hud .skill-row{gap:2px}
+ #hud .flask-pill{margin-left:1px}
+ #hud .skill-meta b{display:none}
+ #hud .skill-meta small:empty{display:none}
+ #hud #hud-hp-text{letter-spacing:0}
+ #hud #hud-name{font-size:13px}
+ #hud #top-left{width:47vw}
+ #hud .hs-row{gap:2px}
+}

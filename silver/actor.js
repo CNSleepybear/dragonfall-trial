@@ -4,6 +4,7 @@ import * as T from '../l-BkoRo2O1y41P.js'
 import { loadStaticGlb } from '../actors/glb-static.js'
 import { ClipPlayer } from '../actors/anim-player.js'
 import { BattlePlayer, BodyMotion } from '../actors/silver-body.js'
+import { GAIT_STRIDE } from '../actors/silver-action-math.js'
 import { GAIT_SPEC } from './roster.js'
 import { BladeTrail } from './vfx.js'
 
@@ -229,7 +230,7 @@ export class SilverActor {
   // Caller calls this.update(dt) right after, which advances fadeT and applies blended pose while paused.
   poseSegment(name, clipPhase, fade = 0.12) {
     if (!this.player.has(name)) return false
-    if (this.player.current?.name !== name) { this.player.play(name, fade); this.trail?.breakChain?.() }
+    if (this.player.current?.name !== name || this.player.loopStrafe) { this.player.play(name, fade); this.trail?.breakChain?.() }
     this.player.paused = true
     this.player.speed = 1
     const dur = this.player.current.duration || 1
@@ -239,7 +240,7 @@ export class SilverActor {
 
   playClip(name, fade = 0.2, speed = 1, lock = false) {
     if (!this.player.has(name)) return false
-    if (this.player.current?.name !== name) this.trail?.breakChain?.()
+    if (this.player.current?.name !== name || this.player.loopStrafe) this.trail?.breakChain?.()
     this.player.play(name, fade)
     this.player.speed = speed
     this.player.paused = false
@@ -254,13 +255,15 @@ export class SilverActor {
   // loco = { clip, speed } when idle/moving, ignored while locked by oneshot full-body clip
   setLocomotion(clip, speed = 1, fade = 0.18) {
     if (this.lockTimer > 0) return
-    if (this.player.current?.name !== clip) {
-      // Stride's forward walk/run/sprint plant the same foot at phase zero.
-      const strides = ['st_walk', 'st_run', 'st_sprint']
+    const travel = !!this.motion && this.player.isStep(clip)
+    if (this.player.current?.name !== clip || !!this.player.loopStrafe !== travel) {
+      // Preserve the supporting foot across lock-on, unlock and gait changes.
       const prev = this.player.current
-      const phase = strides.includes(prev?.name) && strides.includes(clip) ? this.player.time / prev.duration : 0
-      this.player.play(clip, fade)
-      if (phase) this.player.time = phase * this.player.current.duration
+      const fromStride = GAIT_STRIDE[prev?.name] || this.player.loopStrafe
+      let phase = fromStride && (GAIT_STRIDE[clip] || travel) ? this.player.time / prev.duration : 0
+      if (this.player.loopStrafe) phase = this.player.travelPhase(phase)
+      this.player.play(clip, fade, travel)
+      if (phase) this.player.time = (travel && this.player.reverse ? 1 - phase : phase) * this.player.current.duration
       this.trail?.breakChain?.()
     }
     this.player.speed = speed
@@ -365,6 +368,7 @@ export class SilverActor {
       this.lockTimer -= dt
       if (this.lockTimer <= 0) { this.lockTimer = 0; this.lockClip = null; this.onLockEnd && this.onLockEnd() }
     }
+    this.motion?.steerStep(dt)
     this.player.update(dt)
     this._applyOverlay(dt)
     this.motion?.update(Math.min(0.1, Math.max(0, dt || 0)))
@@ -392,7 +396,8 @@ export class SilverActor {
     else if (speed < 5.2) spec = GAIT_SPEC.run
     else spec = GAIT_SPEC.sprint
     const dur = this.player.clips[spec.clip]?.duration || 1
-    return { clip: spec.clip, speed: Math.min(1.7, Math.max(0.45, speed * dur / spec.stride)), label: spec === GAIT_SPEC.walk ? '慢走' : spec === GAIT_SPEC.sprint ? '疾跑' : '奔跑' }
+    const stride = this.motion ? GAIT_STRIDE[spec.clip] : spec.stride
+    return { clip: spec.clip, speed: Math.min(this.motion ? 2.4 : 1.7, Math.max(0.45, speed * dur / stride)), label: spec === GAIT_SPEC.walk ? '慢走' : spec === GAIT_SPEC.sprint ? '疾跑' : '奔跑' }
   }
 
   dispose(scene) {

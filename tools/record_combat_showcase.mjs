@@ -1,5 +1,6 @@
 // Records real in-game slow-motion WebM videos (true rAF-timestamp time scaling) and
 // condition-triggered keyframe contact sheets for main game and Star Trial combat.
+import { instrument } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -82,6 +83,7 @@ try {
       recordVideo: { dir: TMP_VIDEO_DIR, size: { width: 1280, height: 720 } }
     })
     const page = await ctx.newPage()
+    await instrument(page)
     page.setDefaultTimeout(90000)
     page.on('pageerror', e => console.error('MAIN PAGEERROR:', e.message))
     await page.addInitScript(INIT_CLOCK)
@@ -89,7 +91,7 @@ try {
     await page.waitForSelector('[data-action="solo"]', { timeout: 30000 })
     await page.click('[data-action="solo"]')
     await page.waitForSelector('.choose .cf-card.cf-center', { timeout: 20000 })
-    await page.evaluate(() => window.__silverCoverflow.goTo(2)) // 赤璃
+    await page.click('.cf-card[data-cf-idx="2"]') // 赤璃
     await page.waitForTimeout(700)
     await page.click('[data-action="enter"]')
     await page.waitForFunction(() => document.body.dataset.mode === 'play' && Array.isArray(window.__silverMainPool) && window.__silverMainPool.some(x => x && x.inUse), null, { timeout: 90000 })
@@ -185,6 +187,7 @@ try {
       recordVideo: { dir: TMP_VIDEO_DIR, size: { width: 1280, height: 720 } }
     })
     const page = await ctx.newPage()
+    await instrument(page)
     page.setDefaultTimeout(90000)
     page.on('pageerror', e => console.error('TRIAL PAGEERROR:', e.message))
     await page.addInitScript(INIT_CLOCK)

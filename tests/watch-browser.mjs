@@ -1,5 +1,6 @@
 // Enter through the actual main menu. Use the production WebGL renderer,
 // including the roster, the live knight model and a pose sampled after input.
+import { instrument } from './instrument.mjs'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ try{
   await new Promise((ok,fail)=>{server.stdout.once('data',ok);server.on('error',fail);server.on('exit',fail)})
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,timeout:120000})
   const page=await browser.newPage({viewport:{width:960,height:540},reducedMotion:'reduce'})
+  await instrument(page)
   page.setDefaultTimeout(150000)
   const errors=[]
   page.on('pageerror',e=>{console.error(e.stack);errors.push(e.stack)})
@@ -35,13 +37,13 @@ try{
   console.log('Loaded real game from camp.')
   const report=await page.evaluate(()=>{
     const g=window.__silverGame
-    const draw=g.renderer.render.bind(g.renderer)
+    const draw=g.drawScene
     try{
-      g.renderer.render=()=>{}
+      g.drawScene=()=>{}
       for(let i=0;i<141;i++)g._loop(g._lastT+1000/60)
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'}))
       for(let i=0;i<10;i++)g._loop(g._lastT+1000/60)
-    }finally{g.renderer.render=draw}
+    }finally{g.drawScene=draw}
     g._loop(g._lastT+1000/60)
     const clip=g.hero.actor.player.current.name
     const gl=g.renderer.getContext()

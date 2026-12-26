@@ -510,8 +510,8 @@ export function keepHeroVisible(e,focus){
         #include <clipping_planes_fragment>
         float front=fieldPoint.z-fieldFocus.z;
         if(front>.12){
-          vec2 rel=(fieldPoint.xy*(fieldFocus.z/min(-.01,fieldPoint.z))-fieldFocus.xy)/vec2(.94,1.49);
-          float fade=(1.-smoothstep(.35,1.08,dot(rel,rel)))*smoothstep(.12,.69,front);
+          vec2 rel=(fieldPoint.xy*(fieldFocus.z/min(-.01,fieldPoint.z))-fieldFocus.xy)/vec2(.67,1.18);
+          float fade=(1.-smoothstep(.235,1.06,dot(rel,rel)))*smoothstep(.12,.69,front);
           float dotMask=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
           if(dotMask<fade*.88)discard;
         }

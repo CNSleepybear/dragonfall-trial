@@ -1,3 +1,4 @@
+import { instrument } from './instrument.mjs'
 // E2E test: five Silver Girls replace playable companions in Dragonfall main game;
 // original four companions become NPCs in scenes; legacy cast archive preserved.
 import { spawn } from 'node:child_process'
@@ -23,6 +24,7 @@ const errors = []
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
+  await instrument(page)
   page.on('pageerror', e => errors.push('pageerror: ' + e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 300)) })
   page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`) })
@@ -41,7 +43,7 @@ try {
   // 2. Pick 5th girl 青栀 (hero index 4) and enter city
   await page.keyboard.press('End') // jump carousel to 5th card (青栀)
   await page.waitForTimeout(650)
-  assert.equal((await page.evaluate(() => window.__silverCoverflow.getState())).centerIndex, 4)
+  assert.equal(await page.locator('.cf-card.cf-center').getAttribute('data-cf-idx'), '4')
   await page.click('[data-action="enter"]')
   await page.waitForFunction(() => document.body.dataset.mode === 'play' && Array.isArray(window.__silverMainPool) && window.__silverMainPool.some(x => x && x.inUse), null, { timeout: 120000 })
   await page.waitForTimeout(2500)
@@ -96,6 +98,7 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-action="home"]', { timeout: 10000 })
   await page.click('[data-action="home"]')
+  await page.click('[data-action="journeys"]')
   await page.waitForSelector('[data-action="vale"]', { timeout: 15000 })
   await page.click('[data-action="vale"]')
   await page.waitForSelector('.choose .cf-card.cf-center', { timeout: 10000 })

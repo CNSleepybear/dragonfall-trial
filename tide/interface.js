@@ -1,3 +1,4 @@
+import {CF_HERO_GIRL_ID} from '../silver/coverflow.js'
 import {lamps,bestOf,period,X,Z} from './trial.js'
 const color=l=>'#'+l.hue.toString(16).padStart(6,'0')
 const verses=['共鸣升两级','回四成血，补一药','加耐力，重置战技']
@@ -7,7 +8,7 @@ export function trialMenu(panel,btn,cast){
  return panel('归潮台','三灯试炼　 /　单人',
    '<div class="tidalText">任选一盏灯，击退灯下残影。每过一渡，可回台心收分，也可继续点灯。<br>倒下会失去本轮分数。各角色独立记分，主线存档照旧。</div>'+strip()+
    '<p class="tideHint">选择角色出战　·　最高分</p><div class="members">'+
-   [2,0,1,3].map(i=>btn('tide-'+i,`<b style="color:${cast[i].color}">${cast[i].name}</b><small>${cast[i].skill}　/　${bestOf(i)||'—'}</small>`,'btn')).join('')+
+   [0,1,2,3,4].map(i=>btn('tide-'+i,`<img src="./art/silver-portraits/g${CF_HERO_GIRL_ID[i]}.webp" alt=""><b style="color:${cast[i].color}">${cast[i].name}</b><small>${cast[i].skill}</small><small>${bestOf(i)?bestOf(i)+' 分':'尚未收分'}</small>`,'btn')).join('')+
    '</div><div class="trailNav">'+btn('home','返回标题')+'</div>','tidePanel')
 }
 export function trialGuide(panel,btn,level){

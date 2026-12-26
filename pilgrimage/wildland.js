@@ -1,6 +1,8 @@
 import * as T from '../l-BkoRo2O1y41P.js'
 import {camps,ground,constrain} from './land44-ground.js'
 import {atelier,architecture} from './land44-masonry.js'
+import {preferences} from '../silver/finish.js'
+import {materials} from './land45-surfaces.js'
 import {sky,earth,weather,nearClip} from './land44-earth.js'
 export {ground,constrain,routes,camps,stream} from './land44-ground.js'
 const {sin}=Math
@@ -38,33 +40,37 @@ export function buildWildland(scene){
   root.name='烬潮原'
   scene.add(root)
   scene.background=new T.C(0xe3c8be)
-  scene.fog=new T.a5(0xd3bdba,.0092)
-  const hemi=new T.ah(0xffeddf,0x616180,1.22)
-  const keyLight=new T.ac(0xffdfb4,2.06)
+  scene.fog=new T.a5(0xb1abae,.0115)
+  const hemi=new T.ah(0xd0dcff,0x68546a,1.02)
+  const keyLight=new T.ac(0xffdfb4,2.24)
   keyLight.castShadow=true
   keyLight.shadow.mapSize.set(1024,1024)
   Object.assign(keyLight.shadow.camera,{near:2,far:82,left:-18,right:18,top:18,bottom:-18})
   keyLight.shadow.camera.updateProjectionMatrix()
   keyLight.shadow.bias=-.00036
   keyLight.shadow.normalBias=.026
-  const fill=new T.ac(0xa6c3ff,.9)
+  const fill=new T.ac(0xbcd7ff,.72)
   fill.position.set(12,15,-8)
-  const rim=new T.ac(0xffdfab,.99)
+  const rim=new T.ac(0xffdfab,.76)
   rim.position.set(-2,8,15)
   root.add(hemi,keyLight,keyLight.target,fill,rim)
   const clock={value:0},depth={value:5.1},dusk={value:0},storm={value:0},steps=[]
   sky(root,clock,dusk,storm)
-  earth(root,clock)
+  const focusAt={value:new T.V()}
+  const limited=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<4
+  const rich=!limited&&!['low','flat'].includes(preferences().quality)
+  const ctx=materials(clock,focusAt,rich)
+  earth(root,ctx)
   weather(root,clock,steps)
-  const {frame,bake}=atelier(root,depth,clock)
-  architecture(root,frame,steps)
+  const {frame,bake}=atelier(root,depth,ctx)
+  architecture(root,frame,steps,{...ctx,dusk})
   const lamps=campfires(root,frame)
   bake()
-  const morning=new T.C(0xd7bbb7),night=new T.C(0x8b7ca6)
+  const morning=new T.C(0xb1abae),night=new T.C(0x696885)
   const flame=new T.C(0xffdfab),moon=new T.C(0xb9b6ff)
   let act=0
   const world={
-    root,lamps,sightDepth:depth,columns:[],keyLight,hemi,fill,rim,ground,constrain,
+    root,lamps,ready:ctx.ready,sightDepth:depth,columns:[],keyLight,hemi,fill,rim,ground,constrain,
     setAct(i){act=Math.max(0,Math.min(1,i/3))},
     setLampLit(i,on){
       const l=lamps[i]
@@ -79,14 +85,15 @@ export function buildWildland(scene){
     update(dt,focus){
       const t=clock.value+=dt
       const x=focus?.x||0,z=focus?.z??-63,y=ground(x,z)
+      focusAt.value.set(x,y,z)
       const weather=1-Math.exp(-1.27*dt)
       const overcast=Math.max(0,Math.min(1,(z-11)/44))
       storm.value+=(overcast-storm.value)*weather
       dusk.value+=(Math.min(1,act*.38+overcast*.82)-dusk.value)*weather
       scene.fog.color.copy(morning).lerp(night,dusk.value)
       rim.color.copy(flame).lerp(moon,dusk.value)
-      rim.intensity=.99+storm.value*1.04*Math.pow(Math.max(0,Math.cos(t*.93)),144)
-      keyLight.position.set(x-13,y+25,z+18)
+      rim.intensity=.76+storm.value*1.04*Math.pow(Math.max(0,Math.cos(t*.93)),144)
+      keyLight.position.set(x-16,y+25,z+20.25)
       keyLight.target.position.set(x,y,z)
       for(const l of lamps){
         l.core.rotation.y+=dt*(l.lit?1.75:.55)

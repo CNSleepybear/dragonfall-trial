@@ -1,3 +1,4 @@
+import { spireCapture } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 mkdirSync('tests/.motion', { recursive: true })
@@ -13,7 +14,7 @@ page.on('console', message => { if (message.type() === 'error') errors.push(mess
 page.on('requestfailed', request => errors.push(`${request.url()} ${request.failure()?.errorText}`))
 try {
   const base = process.env.MOTION_URL || 'http://127.0.0.1:8077'
-  await page.goto(`${base}/?vale=spire`, { waitUntil: 'domcontentloaded' })
+  await spireCapture(page, base)
   await page.waitForTimeout(8000)
   console.log('Before start:', (await page.locator('body').innerText()).slice(0, 1800))
   await page.screenshot({ path: 'tests/.motion/main-before.png' })

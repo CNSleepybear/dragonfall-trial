@@ -14,13 +14,13 @@
     <img src="art/crest.svg" alt="">
     <div>
       <h1>白银图鉴 <small>SILVER CODEX</small></h1>
-      <p>星门少女档案 × 60 骨骼动作（41 标准 + 9 剑术 + 10 Ajian） · 龙城 · 逆月</p>
+      <p>星门少女档案 · 收集星印，解锁圆桌礼</p>
     </div>
-    <span id="title-badge" class="master-badge" hidden>✦ 星辉传说 · 全动作收录</span>
+    <span id="title-badge" class="master-badge" hidden>✦ 星辉传说 · 基础动作已集齐</span>
   </div>
   <div class="progress-cluster">
     <div class="prog-pill"><span>角色印章</span><b id="prog-chars">0 / 5</b></div>
-    <div class="prog-pill"><span>动作点亮</span><b id="prog-clips">0 / 41</b></div>
+    <div class="prog-pill"><span>基础动作</span><b id="prog-clips">0 / 41</b></div>
     <div class="prog-bar" title="图鉴总收录进度"><i id="prog-fill"></i></div>
   </div>
   <nav class="top-nav">
@@ -38,8 +38,7 @@
     <div class="lineup-box">
       <button id="btn-lineup" class="wide-btn">✦ 全员同框合影</button>
       <button id="btn-roundtable" class="wide-btn subtle" title="集齐 5 枚角色印章后解锁特别编舞">❖ 圆桌礼特别编舞 <small id="rt-lock">(0/5)</small></button>
-      <p class="rail-tip">点角色名查看档案；动作图鉴中每试演一个动作即可点亮一枚收藏金点。收录记录保存在本机。</p>
-      <button id="btn-reset-save" class="text-btn">重置图鉴收录记录</button>
+      <p class="rail-tip">试演日常和身法可点亮 41 枚金星。剑术与礼仪可自由欣赏。进度保存在本机。</p>
     </div>
   </aside>
 
@@ -48,12 +47,7 @@
     <div class="stage-frame" id="stage-frame">
       <canvas id="codex-canvas"></canvas>
       <div id="stage-loading" class="stage-loading" hidden>
-        <div class="spin-ring"></div><p>正在唤醒角色模型与蒙皮 …</p>
-      </div>
-      <div id="stage-top-left" class="stage-badges">
-        <span class="tag gold">NPR 二次元渲染</span>
-        <span class="tag" id="badge-bones">— 骨</span>
-        <span class="tag" id="badge-fingers">三节指链 ×5</span>
+        <div class="spin-ring"></div><p>正在接引星门同行者 …</p>
       </div>
       <div class="camera-bar" id="camera-bar">
         <button data-cam="face">脸部特写</button>
@@ -83,7 +77,6 @@
     <div class="playback panel-line">
       <button id="btn-play-pause" class="pb-btn primary" title="空格">⏸ 暂停</button>
       <button id="btn-quarter" class="pb-btn" title="四分之一慢速">¼ 倍速</button>
-      <button id="btn-step" class="pb-btn" title="暂停并前进 1/60 秒">单帧</button>
       <div class="scrub-wrap">
         <input id="scrub" type="range" min="0" max="1" step="0.002" value="0">
       </div>
@@ -105,14 +98,12 @@
     </div>
     <div class="tab-bar" id="tab-bar" role="tablist">
       <button data-tab="lore" class="active">角色档案</button>
-      <button data-tab="actions">动作图鉴 <span id="tab-cnt">41</span></button>
+      <button data-tab="actions">动作图鉴 <span id="tab-cnt">60</span></button>
       <button data-tab="art">原画对比</button>
-      <button data-tab="npr">NPR 工坊</button>
     </div>
     <div id="panel-lore" class="tab-page"></div>
     <div id="panel-actions" class="tab-page" hidden></div>
     <div id="panel-art" class="tab-page" hidden></div>
-    <div id="panel-npr" class="tab-page" hidden></div>
   </aside>
 </main>
 

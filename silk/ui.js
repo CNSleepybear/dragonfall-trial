@@ -1,14 +1,15 @@
+import {CF_HERO_GIRL_ID} from '../silver/coverflow.js'
 import {record,forms,X} from './trial.js'
 const names=['薇尔拉','露克丝','赤璃','月眠','青栀'],paths=['守心','燃魂']
 const choices='<div class="vows"><section><b>守　 /　守心</b>回 28 灯火，每阶段抵挡一次风袭</section><section><b>燃　 /　燃魂</b>献出最多 18 灯火，伤害提高 18%</section></div>'
 export function menu(panel,btn,cast){
- const cards=[2,0,1,3].map(i=>{
+ const cards=[0,1,2,3,4].map(i=>{
    const run=record(i)
-   return btn('silk-'+i,'<b style="color:'+cast[i].color+'">'+cast[i].name+'</b><small>'+(run?(run.clean?'◆ ':'')+run.time.toFixed(2)+' 秒':'尚未破阵')+'</small>')
+   return btn('silk-'+i,'<img src="./art/silver-portraits/g'+CF_HERO_GIRL_ID[i]+'.webp" alt=""><b style="color:'+cast[i].color+'">'+cast[i].name+'</b><small>'+(run?(run.clean?'◆ ':'')+run.time.toFixed(2)+' 秒':'尚未破阵')+'</small>')
  }).join('')
  return panel('悬火绸廊','第三试　 /　照夜侯',
  '<div class="tidalText">穿过长廊，风起前进入金色区域。<br>在尽头任选一盏灯按 E，护着灯火击败照夜侯。</div>'+choices+
- '<p class="tideHint">独立挑战　·　选择出战角色</p><div class="members">'+cards+'</div><div class="trailNav"><a class="btn" style="text-decoration:none;color:#f7e6c4" href="./court.html">绸廊巡览</a>'+btn('home','返回标题')+'</div>','tidePanel silkPanel')
+ '<p class="tideHint">独立挑战　·　选择出战角色</p><div class="members">'+cards+'</div><div class="trailNav">'+btn('home','返回标题')+'</div>','tidePanel silkPanel')
 }
 export function guide(panel,btn,g){
  return panel('护灯诀','悬火绸廊　 /　单人挑战',

@@ -1,3 +1,4 @@
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { writeFileSync } from 'node:fs'
 
@@ -7,6 +8,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=d3d11', '--enable-gpu']
 })
 const page = await browser.newPage({ viewport: { width: 700, height: 700 } })
+await labs(page)
 await page.goto('http://127.0.0.1:8077/model-lab.html?w=700&h=700', { waitUntil: 'domcontentloaded' })
 await page.waitForFunction(() => window.labReady === true)
 

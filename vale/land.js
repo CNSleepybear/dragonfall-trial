@@ -92,19 +92,6 @@ export function objective(p,realm){
   if(!realm.maple&&!realm.reed)return '西林、东渡 · 敲响双铃　0 / 2'
   return (realm.maple?'东行白芒渡':'西行丹枫林')+' · 敲响余铃　1 / 2'
 }
-// One-off trial. The app uses its existing write-disabled preview mode.
-export function offeringPreview(base){
-  const save=departure(base)
-  save.realm.kite=save.realm.followKite=true
-  return save
-}
-export function landAtFord(hero,view,flat){
-  const x=flat?votive.x:-140,z=-99
-  const yaw=Math.atan2(votive.x-x,z-votive.z)
-  Object.assign(hero,{x,z,yaw:Math.PI-yaw})
-  view.center?.()
-  if(!flat)view.orbit(yaw/.005,0)
-}
 export function departure(save){
   return {...save,vale:true,lit:[true,true,true,true,true,false,false,true],
     checkpoint:7,realm:{active:true,seenVista:true}}

@@ -81,9 +81,10 @@ for (const p of SILVER_ROSTER) {
 // Main game menu wiring & SRI integrity check
 const mainJs = 'l-DPLZU-zM_u1o-v39.js'
 const mjs = fs.readFileSync(mainJs, 'utf8')
-assert.ok(mjs.includes('["silver","星门试炼 · 白银五姬"]'), 'main menu includes silver trial item')
+const menu=fs.readFileSync('pilgrimage/entry.js','utf8')
+assert.ok(menu.includes("['silver','星门试炼'") && mjs.includes('journeys()'), 'main menu includes silver trial item')
 assert.ok(mjs.includes('case"silver":') && mjs.includes('./silver-play.html'), 'main menu action navigates to silver-play')
-assert.ok(mjs.includes('href="./silver-codex.html">白银图鉴</a>'), 'main menu folio links silver codex')
+assert.ok(menu.includes('href="./silver-codex.html">白银图鉴</a>'), 'main menu folio links silver codex')
 const sri = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(mainJs)).digest('base64')
 const idxHtml = fs.readFileSync('index.html', 'utf8')
 assert.ok(idxHtml.includes(`integrity="${sri}" src="${mainJs}"`), 'index.html script integrity matches updated bundle')

@@ -1,3 +1,4 @@
+import { labs } from '../tests/instrument.mjs'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 
@@ -14,6 +15,7 @@ const errors = []
 try {
   for (const hero of probe ? [0] : [0, 1, 2, 3]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    await labs(page)
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     await page.goto(`${base}/expression-lab.html?hero=${hero}`, { waitUntil: 'domcontentloaded' })

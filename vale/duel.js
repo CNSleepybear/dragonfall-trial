@@ -1,5 +1,3 @@
-import {departure,sites} from './land.js'
-
 // Same units as the keeper tables. Range, included angle, windup,
 // recovery, damage and follow-through distance.
 export const windMoves=[
@@ -34,22 +32,4 @@ export function inGust(enemy,target){
 // Share the occlusion rule between the floating label and the 3D seal.
 export function guardedPass(game){
   return game.enemies.some(e=>e.keeper==='spire'&&e.hp>0)
-}
-
-export function passTrial(base){
-  const save=departure(base)
-  save.realm.reed=save.realm.maple=true
-  save.lit[8]=save.lit[9]=true
-  save.checkpoint=8
-  return save
-}
-export function atPass(game,view){
-  const {x,z}=sites[2]
-  game.players.forEach((player,i)=>{
-    const offset=(i-(game.players.length-1)/2)*1.6
-    Object.assign(player,{x:x+offset,z:z+11.4,yaw:Math.PI})
-  })
-  view.center?.()
-  view.emit({type:'rest',actor:game.players[0],x,z:z+11.4})
-  game.update(1/120,[])
 }
