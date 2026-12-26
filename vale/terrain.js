@@ -83,7 +83,7 @@ export function meadow(scene,rich,random,clock,trees,uniforms,dusk){
   const grass=prairie(scene,rich,clock,clear)
   const {water,step:footfalls}=ford(scene,clock,uniforms)
   return {water,update(p,camera,game){
-    grass(p,camera)
+    grass(p,camera,game.players)
     footfalls(game)
   }}
 }

@@ -1,5 +1,6 @@
 // Pure action-mapping & contact-phase retiming math for Silver playable heroes.
 // No Three.js dependency — unit-testable offline in Node.
+import { timeCuts } from './combat-flow.js'
 import { GIRL_ATTACK_MARKERS } from './silver-clip-markers.js'
 //
 // Coordinate conventions verified against sim (l-jxrf) & rig baker (inject_battle_clips.py):
@@ -95,12 +96,14 @@ export function fallbackHitPhases(state, combo = 0, heroIndex = 0, attack = null
     return [c === 2 ? 0.24 / 0.67 : 0.155 / 0.455]
   }
   if (state === 'heavy') {
+    if (attack?.fold) return [.238 / .65]
     if (attack?.reverse) return [0.205 / 0.64]
     if (attack?.execution) return [0.326 / 0.785]
     return [0.45 / 0.95]
   }
   if (state === 'skill') {
-    if (heroIndex === 0 || heroIndex === 4) return [0.12, 0.24, 0.36, 0.5].map(t => t / 0.78)
+    if (heroIndex === 0) return timeCuts.hits.map(t => t / timeCuts.duration)
+    if (heroIndex === 4) return [0.12, 0.24, 0.36, 0.5].map(t => t / 0.78)
     if (heroIndex === 1) return [0.37 / 0.83]
     if (heroIndex === 2) return [0.55 / 1.0]
     return [0.26 / 0.71] // hero 3
@@ -151,7 +154,7 @@ export function locomotionPlan(s = {}) {
     return { kind: 'idle', clip: 'cb_idle', cycleRate: 0, crossfade: 0.2, groundSpeed: 0 }
   }
   const mag = clamp01(n)
-  const groundSpeed = mag * (st === 'sprint' ? 7.7 : 4.85)
+  const groundSpeed = s.groundSpeed > 0 ? s.groundSpeed : mag * (st === 'sprint' ? 7.7 : 4.85)
 
   // Backward-dominant: reverse run/walk cycle (negative cycleRate) so feet step backward instead of moonwalking forward
   if (mf < -0.35 && mf * mf >= ms * ms * 0.85) {
@@ -197,7 +200,7 @@ export function phasePlanFor(s = {}, heroIndex = 0, standUp = false) {
     }
   }
   if (st === 'heavy') {
-    const clip = s.attack?.reverse ? 'cb_thrust' : 'cb_heavy'
+    const clip = (s.attack?.reverse || s.attack?.fold) ? 'cb_thrust' : 'cb_heavy'
     const hitPhases = hitPhasesFor(s, heroIndex)
     return {
       kind: 'phase', clip, clipPhase: warpPhase(phase, hitPhases[0], markerFor(heroIndex, clip)),

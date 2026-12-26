@@ -1,3 +1,4 @@
+import { getSoftDotTexture } from './vfx.js'
 // Ornate gothic knight enemy models (brushed dark steel, gold filigree, stained visor slit,
 // damask cape, winged greatsword and heater shield). Articulated hips/knees/waist/elbows/wrists.
 import * as T from '../l-BkoRo2O1y41P.js'
@@ -202,7 +203,7 @@ export function createKnightModel(kind) {
   const sword = new T.G(); sword.position.set(0, 0, 0.02); armR.wrist.add(sword)
   const swLen = isBoss ? 1.42 : isKnight ? 1.18 : 0.96
   // Blade with fuller: flat tapered diamond cross-section approximated by 4-sided cylinder
-  const bladeGeo = new T.k(0.008, 0.075, swLen, 4)
+  const bladeGeo = new T.k(0.075, 0.008, swLen, 4)
   const blade = add(sword, bladeGeo, bladeMat, 0, -swLen / 2 - 0.07, 0)
   blade.rotation.y = Math.PI / 4
   blade.scale.set(1.4, 1, 0.45)
@@ -234,7 +235,9 @@ export function createKnightModel(kind) {
   }
 
   // Soft ground contact shadow disc
-  const shadow = new T.c(new T.q(0.62, 24), new T.g({ color: 0x05070f, transparent: true, opacity: 0.45, depthWrite: false }))
+  const shadow = new T.c(new T.n(1.75, 1.27), new T.g({
+    color: 0x05070f, map: getSoftDotTexture(), transparent: true, opacity: 0.7, depthWrite: false
+  }))
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.012
   root.add(shadow)
 
@@ -246,9 +249,17 @@ export function createKnightModel(kind) {
     sword, shadow, glowMat: glow,
     height: 2.2 * scale, radius: isBoss ? 0.85 : isKnight ? 0.68 : 0.54,
     dispose() {
-      root.traverse(o => { if (o.geometry) o.geometry.dispose?.() })
-      armorTex.dispose(); capeTex.dispose()
-      armor.dispose(); darkArmor.dispose(); gold.dispose(); capeMat.dispose(); glow.dispose(); bladeMat.dispose(); leather.dispose()
+      const materials = new Set()
+      root.traverse(o => {
+        o.geometry?.dispose()
+        if (o.material) materials.add(o.material)
+      })
+      const maps = new Set()
+      for (const m of materials) {
+        if (m.map && m !== shadow.material) maps.add(m.map)
+        m.dispose()
+      }
+      for (const texture of maps) texture.dispose()
     }
   }
 }

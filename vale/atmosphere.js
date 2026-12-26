@@ -1,4 +1,4 @@
-import {r as DataTexture,C as Color,L as LinearFilter} from '../l-BkoRo2O1y41P.js'
+import {r as DataTexture,C as Color,L as LinearFilter,v as Vector4} from '../l-BkoRo2O1y41P.js'
 import {elevation,trees,lake,smooth,clamp} from './land.js'
 
 // Orthographic field, 0.875 metres per sample. Red stores height, green
@@ -66,6 +66,7 @@ const air=/* glsl */`
 // lobe follows the real light and the shadowed volume, including foliage.
 const grade=/* glsl */`
 uniform float valeStrength;
+uniform vec4 valeDistrict;
 vec3 valePrint(vec3 radiance,vec3 p,float z,vec3 raw){
   vec3 dir=mat3(eyeWorld)*normalize(p);
   float distanceM=length(p);
@@ -81,13 +82,30 @@ vec3 valePrint(vec3 radiance,vec3 p,float z,vec3 raw){
   base*=mix(vec3(.72,.86,.98),vec3(1.13,1.03,.94),gold);
   float shade=1.-smoothstep(.022,.25,luminance);
   base=mix(base,vec3(dot(base,vec3(.23,.63,.14))),.16*shade);
-  float farAir=smoothstep(21.,119.,distanceM)*.39;
+  // Distant silhouettes keep their midtones. Let the reed banks,
+  // maple wood, shallow ford and high pass each colour the haze.
+  vec3 reed=vec3(.77,1.09,1.16),maple=vec3(1.42,.87,.69);
+  vec3 basin=vec3(.64,1.11,1.04),pass=vec3(.78,.89,1.15);
+  vec3 tint=mix(vec3(1.),reed,valeDistrict.x);
+  tint=mix(tint,maple,valeDistrict.y);
+  tint=mix(tint,basin,valeDistrict.z);
+  tint=mix(tint,pass,valeDistrict.w);
+  float mid=smoothstep(3.9,14.,distanceM);
+  base*=mix(vec3(1.),tint,.23*mid*(1.-gold));
+  float farAir=smoothstep(28.,131.,distanceM)*.34;
   float veil=1.-(1.-volume.g)*(1.-farAir);
   float side=smoothstep(-.23,.12,dir.y);
   vec3 fog=vec3(.069,.132,.192)*(.53+.66*side);
   fog+=vec3(.112,.135,.149)*silver+vec3(.36,.256,.123)*sun;
-  vec3 c=mix(base,fog,veil*(1.-.83*sky));
-  c+=volume.r*(vec3(.072,.12,.157)+vec3(.41,.425,.4)*silver+vec3(.49,.402,.28)*sun);
+  fog*=tint;
+  float diffuseHaze=veil*(.67+.28*mid)*(1.-.83*sky);
+  vec3 c=mix(base,fog,diffuseHaze);
+  vec3 rays=vec3(.071,.12,.157)*tint+vec3(.41,.425,.4)*silver+vec3(.49,.402,.28)*sun;
+  c+=volume.r*rays*(.88+.12*mid);
+  // The old forward lobe flattened the aqueduct against a white sky.
+  // Compress the excess in bright air only. Sparks and blades stay HDR.
+  float day=smoothstep(.36,1.6,dot(c,vec3(.22,.68,.10)));
+  c*=1.-.23*day*mid*(1.-gold);
   vec3 halo=texture2D(wide,v).rgb;
   c+=texture2D(glow,v).rgb*.161+halo*.129;
   float intensity=dot(c,vec3(.213,.715,.072));
@@ -110,7 +128,9 @@ function splice(source,token,addition){
 
 export function installVale(scene,airPass,finish){
   const strength={value:0},hill={value:null}
-  scene.userData.vale={strength,hill}
+  const district={value:new Vector4(0,0,0,0)}
+  scene.userData.vale={strength,hill,district}
+  finish.uniforms.valeDistrict=district
   airPass.uniforms.valeStrength=finish.uniforms.valeStrength=strength
   airPass.uniforms.valeHill=hill
   airPass.fragmentShader='uniform float valeStrength;uniform sampler2D valeHill;\n'+
@@ -136,7 +156,15 @@ export function lighting(scene,rich=true){
   const below=ground?.groundColor.clone(),cool=new Color(0x786664)
   const env=scene.environmentIntensity
   let prior=0
-  return blend=>{
+  return (blend,p)=>{
+    if(state?.district&&blend>0&&p){
+      const {x,z}=p
+      state.district.value.set(
+        smooth(-137,-110,x)*smooth(-71,-101,z),
+        smooth(-165,-196,x)*smooth(-147,-110,z),
+        1-smooth(.84,1.65,lake(x,z)),
+        smooth(-132,-161,z))
+    }
     if(prior===blend)return
     prior=blend
     if(state){

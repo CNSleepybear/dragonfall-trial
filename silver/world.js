@@ -4,7 +4,33 @@ import { getSoftDotTexture } from './vfx.js'
 import * as T from '../l-BkoRo2O1y41P.js'
 import { ARENA_INFO } from './roster.js'
 
-function makeFloorTexture() {
+// Batch repeated static architecture. Never capture a moving lamp, a light or a prop animation.
+function batchMasonry(root) {
+  const groups = new Map()
+  root.updateMatrixWorld(true)
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible || o.material.transparent || !o.geometry.parameters) return
+    const key = JSON.stringify([o.geometry.type, o.geometry.parameters, o.material.uuid, o.castShadow, o.receiveShadow])
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(o)
+  })
+  for (const group of groups.values()) {
+    if (group.length < 3) continue
+    const first = group[0]
+    const batch = new T.h(first.geometry, first.material, group.length)
+    batch.castShadow = first.castShadow
+    batch.receiveShadow = first.receiveShadow
+    group.forEach((o,i) => {
+      batch.setMatrixAt(i, o.matrixWorld)
+      o.removeFromParent()
+      if (o.geometry !== first.geometry) o.geometry.dispose()
+    })
+    batch.computeBoundingSphere()
+    root.add(batch)
+  }
+}
+
+function makeFloorTexture(glass) {
   const S = 2048
   const c = document.createElement('canvas'); c.width = c.height = S
   const x = c.getContext('2d')
@@ -13,22 +39,32 @@ function makeFloorTexture() {
   // Diagonal black/slate & ivory-slate marble tiles clipped to circular medallion
   x.save()
   x.translate(S / 2, S / 2); x.rotate(Math.PI / 4)
-  const tile = 112
-  for (let gx = -1100; gx < 1100; gx += tile) {
-    for (let gy = -1100; gy < 1100; gy += tile) {
+  let seed = 72
+  const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
+  const tile = 96
+  for (let gx = -tile*11; gx < tile*11; gx += tile) {
+    for (let gy = -tile*11; gy < tile*11; gy += tile) {
       const even = (((gx / tile) | 0) + ((gy / tile) | 0)) % 2 === 0
-      x.fillStyle = even ? '#8a97b8' : '#27314d'
+      x.fillStyle = even ? '#344664' : '#263553'
       x.fillRect(gx, gy, tile - 3, tile - 3)
+      x.fillStyle = 'rgba(6,12,30,' + (0.02 + rand()*0.14) + ')'
+      x.fillRect(gx, gy, tile - 3, tile - 3)
+      x.strokeStyle = 'rgba(174,203,233,0.14)'
+      x.lineWidth = 1
+      x.strokeRect(gx + 2, gy + 2, tile - 7, tile - 7)
+      x.save()
+      x.beginPath(); x.rect(gx, gy, tile - 3, tile - 3); x.clip()
       // Marble veins
-      x.strokeStyle = even ? 'rgba(235,240,255,0.16)' : 'rgba(120,145,205,0.12)'
+      x.strokeStyle = even ? 'rgba(235,240,255,0.075)' : 'rgba(120,145,205,0.08)'
       x.lineWidth = 2
       for (let v = 0; v < 3; v++) {
         x.beginPath()
-        const vx = gx + Math.random() * tile, vy = gy + Math.random() * tile
+        const vx = gx + rand() * tile, vy = gy + rand() * tile
         x.moveTo(vx, vy)
         x.bezierCurveTo(vx + 30, vy - 25, vx + 50, vy + 35, vx + 90, vy + 10)
         x.stroke()
       }
+      x.restore()
     }
   }
   x.restore()
@@ -39,10 +75,40 @@ function makeFloorTexture() {
   x.beginPath(); x.arc(0, 0, S * 0.5, 0, Math.PI * 2); x.arc(0, 0, S * 0.455, 0, Math.PI * 2, true); x.fill()
   x.restore()
 
+  // Baked stained-glass spill, edge occlusion, and thin bronze joints. The center stays quiet
+  // for enemy tells. Floor UVs span [-25.6,25.6] on both axes, +Z points down the canvas.
+  x.save(); x.translate(S/2,S/2)
+  const shade = x.createRadialGradient(0,0,260,0,0,S/2)
+  shade.addColorStop(0, 'rgba(0,4,18,0)')
+  shade.addColorStop(0.7, 'rgba(3,7,22,0.12)')
+  shade.addColorStop(1, 'rgba(0,3,14,0.75)')
+  x.fillStyle = shade; x.fillRect(-S/2,-S/2,S,S)
+  for (let i=0; i<12; i++) {
+    x.save(); x.rotate(-Math.PI/6 * (i+0.5))
+    x.globalCompositeOperation = 'screen'
+    x.translate(0, 558)
+    x.scale(0.64, 1)
+    const spill = x.createRadialGradient(0,0,6,0,0,365)
+    spill.addColorStop(0,'rgba(111,150,255,0.30)')
+    spill.addColorStop(1,'rgba(38,66,136,0)')
+    x.fillStyle = spill; x.fillRect(-365,-365,730,730)
+    x.globalAlpha = 0.29
+    x.filter = 'blur(5px)'
+    x.drawImage(glass[i % glass.length].image,-194,-318,388,682)
+    x.restore()
+  }
+  for (const L of ARENA_INFO.lamps) {
+    const lx = L.x * S/51.2, lz = L.z * S/51.2
+    const ao = x.createRadialGradient(lx,lz,38,lx,lz,116)
+    ao.addColorStop(0,'rgba(2,5,15,0.9)'); ao.addColorStop(1,'rgba(2,5,15,0)')
+    x.fillStyle = ao; x.fillRect(lx-116,lz-116,232,232)
+  }
+  x.restore()
+
   // Gold & silver inlay compass rings and filigree
   x.save(); x.translate(S / 2, S / 2)
   for (const [r, col, w] of [
-    [0.982, '#e2c27e', 9], [0.955, 'rgba(226,194,126,0.6)', 3], [0.46, '#e2c27e', 8], [0.445, 'rgba(226,194,126,0.5)', 3],
+    [0.982, '#e2c27e', 9], [0.955, 'rgba(226,194,126,0.6)', 3], [0.46, '#ba9963', 4], [0.445, 'rgba(226,194,126,0.5)', 3],
     [0.30, 'rgba(240,210,140,0.7)', 4], [0.11, 'rgba(240,210,140,0.55)', 3]
   ]) {
     x.strokeStyle = col; x.lineWidth = w
@@ -67,7 +133,7 @@ function makeFloorTexture() {
     }
   }
   // 12-point star medallion
-  x.fillStyle = 'rgba(226,194,126,0.2)'; x.strokeStyle = 'rgba(245,218,152,0.9)'; x.lineWidth = 4
+  x.fillStyle = 'rgba(226,194,126,0.11)'; x.strokeStyle = 'rgba(245,218,152,0.75)'; x.lineWidth = 2
   x.beginPath()
   for (let i = 0; i < 24; i++) {
     const r = (i % 2 === 0 ? 0.105 : 0.048) * S
@@ -107,13 +173,17 @@ function makeStainedGlassTexture(seed = 0) {
   // Glass interior
   x.beginPath(); x.moveTo(40, 486); x.lineTo(40, 174); x.quadraticCurveTo(42, 82, 128, 46)
   x.quadraticCurveTo(214, 82, 216, 174); x.lineTo(216, 486); x.closePath()
-  const palette = ['#2b64e8', '#d42b62', '#f2b235', '#26b88a', '#8d4ee8', '#35b8f0']
+  const palette = [
+    ['#1b2950','#496cab','#293c77','#be9365','#5d85bb','#aec9ed'],
+    ['#302854','#604e87','#283a6a','#c89565','#8e6892','#ffe2bc'],
+    ['#1c2950','#375374','#355b8e','#a98753','#4d74a3','#afcfe5']
+  ][seed % 3]
   x.save(); x.clip()
-  x.fillStyle = palette[seed % palette.length]; x.fillRect(0, 0, 256, 512)
+  x.fillStyle = '#14213e'; x.fillRect(0, 0, 256, 512)
   // Jewel-tone diamond glass panes with lead lines
-  for (let gy = -40; gy < 540; gy += 42) {
-    for (let gx = -40; gx < 300; gx += 42) {
-      const idx = Math.abs(((gx * 7 + gy * 13 + seed * 31) | 0)) % palette.length
+  for (let gy = -40; gy < 540; gy += 21) {
+    for (let gx = -40 + (gy % 2 === 0 ? 0 : 21); gx < 300; gx += 42) {
+      const idx = Math.abs(Math.round(271 * Math.sin(gx*7 + gy*13 + seed*31))) % (gy < 215 ? 6 : 5)
       x.fillStyle = palette[idx]
       x.beginPath(); x.moveTo(gx + 21, gy); x.lineTo(gx + 42, gy + 21); x.lineTo(gx + 21, gy + 42); x.lineTo(gx, gy + 21); x.closePath()
       x.fill()
@@ -121,6 +191,21 @@ function makeStainedGlassTexture(seed = 0) {
       x.fillStyle = 'rgba(255,255,255,0.12)'
       x.beginPath(); x.moveTo(gx + 21, gy + 4); x.lineTo(gx + 30, gy + 15); x.lineTo(gx + 14, gy + 15); x.closePath(); x.fill()
     }
+  }
+  for (let i = -1; i<=1; i++) {
+    x.beginPath()
+    x.moveTo(104+i*56,490)
+    x.lineTo(104+i*56,288)
+    x.quadraticCurveTo(104+i*56,252,128+i*56,225)
+    x.quadraticCurveTo(152+i*56,252,152+i*56,288)
+    x.lineTo(152+i*56,490)
+    x.strokeStyle = '#171e35'; x.lineWidth=11; x.stroke()
+    x.strokeStyle = '#ac8758'; x.lineWidth=3; x.stroke()
+    x.fillStyle = '#f6db98'
+    x.beginPath()
+    x.moveTo(128+i*56,272); x.lineTo(134+i*56,348)
+    x.lineTo(128+i*56,412); x.lineTo(122+i*56,348)
+    x.closePath(); x.fill()
   }
   // Rose medallion near top of window
   x.fillStyle = '#1b1730'; x.beginPath(); x.arc(128, 150, 58, 0, Math.PI * 2); x.fill()
@@ -132,7 +217,9 @@ function makeStainedGlassTexture(seed = 0) {
   }
   x.fillStyle = '#ffd76b'; x.beginPath(); x.arc(128, 150, 16, 0, Math.PI * 2); x.fill()
   // Vertical mullion stone bar below rose
-  x.fillStyle = '#3b4466'; x.fillRect(122, 208, 12, 282)
+  const dusk = x.createLinearGradient(0,110,0,492)
+  dusk.addColorStop(0,'rgba(24,36,78,0)'); dusk.addColorStop(1,'rgba(9,14,35,0.56)')
+  x.fillStyle = dusk; x.fillRect(0,0,256,512)
   x.restore()
   x.restore()
   const tex = new T.a7(c); tex.colorSpace = T.S || tex.colorSpace
@@ -202,7 +289,8 @@ export function buildSanctum(scene) {
   scene.add(rim)
 
   // Arena floor & outer plaza
-  const floorMat = new T.M({ map: makeFloorTexture(), roughness: 0.36, metalness: 0.28 })
+  const glass = [0,1,2].map(makeStainedGlassTexture)
+  const floorMat = new T.M({ map: makeFloorTexture(glass), roughness: 0.43, metalness: 0.19 })
   const floor = new T.c(new T.q(25.6, 128), floorMat)
   floor.rotation.x = -Math.PI / 2
   floor.position.y = 0
@@ -225,10 +313,13 @@ export function buildSanctum(scene) {
   root.add(curbRing)
 
   // 12 gothic columns with arches & finials
-  const stoneMat = new T.M({ color: 0x556288, roughness: 0.78, metalness: 0.12 })
-  const stoneDark = new T.M({ color: 0x394463, roughness: 0.82, metalness: 0.1 })
+  const stoneMat = new T.M({ color: 0x39486a, roughness: 0.78, metalness: 0.12 })
+  const stoneDark = new T.M({ color: 0x202a48, roughness: 0.82, metalness: 0.1 })
   const goldMat = new T.M({ color: 0xc8a86a, roughness: 0.38, metalness: 0.72 })
   const lanternGlow = new T.g({ color: 0xffe2b8 })
+  const roseMatA = new T.M({ color: 0xf5eef8, roughness: 0.7 })
+  const roseMatB = new T.M({ color: 0xb82a4a, roughness: 0.7 })
+  const leafMat = new T.M({ color: 0x2d5c47, roughness: 0.85 })
   const R = 24.6
   const colN = 12
   const columns = []
@@ -283,9 +374,9 @@ export function buildSanctum(scene) {
 
   // Gothic stained-glass lancet window bays between columns (glowing jewel-toned glass)
   const glassMats = []
-  for (let v = 0; v < 6; v++) {
+  for (let v = 0; v < glass.length; v++) {
     glassMats.push(new T.M({
-      map: makeStainedGlassTexture(v), emissiveMap: makeStainedGlassTexture(v),
+      map: glass[v], emissiveMap: glass[v],
       emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.45, metalness: 0.05,
       alphaTest: 0.5, side: 2
     }))
@@ -312,6 +403,12 @@ export function buildSanctum(scene) {
       const pcol = new T.c(new T.k(0.2, 0.24, 11.5, 8), stoneMat)
       pcol.position.set(sx, 5.75, -0.2); wgroup.add(pcol)
     }
+    // Recessed lower plinth and narrow gilded moulding break up the basalt slab.
+    for (const [h, y, mat] of [[0.52,0.26,stoneMat],[0.12,0.59,goldMat],[0.26,1.66,stoneMat],[0.075,1.83,goldMat]]) {
+      const moulding = new T.c(new T.t(6.5, h, 0.75),mat)
+      moulding.position.set(0, y, 0.26)
+      wgroup.add(moulding)
+    }
     root.add(wgroup)
 
     // Small 4-side colonnettes around each main column base
@@ -328,9 +425,6 @@ export function buildSanctum(scene) {
     urnG.position.set(Math.sin(aCol) * 23.4, 0, Math.cos(aCol) * 23.4)
     const pot = new T.c(new T.k(0.32, 0.22, 0.55, 8), stoneMat); pot.position.y = 0.28; urnG.add(pot)
     const rimPot = new T.c(new T.k(0.37, 0.33, 0.08, 8), goldMat); rimPot.position.y = 0.56; urnG.add(rimPot)
-    const roseMatA = new T.M({ color: 0xf5eef8, roughness: 0.7 })
-    const roseMatB = new T.M({ color: 0xb82a4a, roughness: 0.7 })
-    const leafMat = new T.M({ color: 0x2d5c47, roughness: 0.85 })
     for (let r = 0; r < 9; r++) {
       const ra = r * 2.4, rr = 0.12 + (r % 3) * 0.08
       const bloom = new T.c(new T.a8(0.11, 1), r % 3 === 0 ? roseMatB : roseMatA)
@@ -341,15 +435,38 @@ export function buildSanctum(scene) {
     }
     root.add(urnG)
 
-    // Volumetric moonbeam shaft from stained glass window down into arena
-    const beamGeo = new T.k(1.2, 3.2, 16, 16, 1, true)
-    const beamMat = new T.g({ color: 0x9db8ff, transparent: true, opacity: 0.035, depthWrite: false, side: 2, blending: 2 })
-    const beam = new T.c(beamGeo, beamMat)
-    const bx = Math.sin(midA) * 19.5, bz = Math.cos(midA) * 19.5
-    beam.position.set(bx, 7.5, bz)
-    beam.lookAt(0, 0, 0)
-    beam.rotation.x += Math.PI * 0.28
-    root.add(beam)
+  }
+
+  batchMasonry(root)
+  const glow = makeGlowTexture()
+  const beamTexture = document.createElement('canvas')
+  beamTexture.width = 256; beamTexture.height = 512
+  const bx = beamTexture.getContext('2d')
+  const fade = bx.createLinearGradient(0,0,0,512)
+  fade.addColorStop(0,'rgba(220,234,255,0)'); fade.addColorStop(0.16,'rgba(220,234,255,.9)')
+  fade.addColorStop(0.7,'rgba(180,195,255,.38)'); fade.addColorStop(1,'rgba(170,195,255,0)')
+  bx.fillStyle = fade; bx.fillRect(0,0,256,512)
+  bx.globalCompositeOperation = 'destination-in'
+  const edge = bx.createLinearGradient(0,0,256,0)
+  for (let x=0; x<=32; x++) {
+    const opacity = Math.sin(Math.PI*x/32)**2 * (0.8 + 0.2*Math.sin(x*4))
+    edge.addColorStop(x/32, 'rgba(255,255,255,' + opacity + ')')
+  }
+  bx.fillStyle = edge; bx.fillRect(0,0,256,512)
+  const beamMat = new T.g({ map: new T.a7(beamTexture), color: 0x9fbfff, transparent: true, opacity: 0.17,
+    depthWrite: false, side: 2, blending: 2 })
+  for (let i=0; i<12; i++) {
+    const a = i*Math.PI/6
+    const halo = new T.l(new T.m({ map: glow, transparent: true, opacity: 0.68, depthWrite: false, blending: 2 }))
+    halo.position.set(Math.sin(a)*23.1,6.9,Math.cos(a)*23.1)
+    halo.scale.setScalar(4.5); root.add(halo)
+    const tilt = new T.G()
+    tilt.position.set(Math.sin(a+Math.PI/12)*19,4.5,Math.cos(a+Math.PI/12)*19)
+    tilt.rotation.y = a + Math.PI/12
+    const beam = new T.c(new T.n(5.7, 18),beamMat)
+    beam.rotation.x = Math.PI/3
+    tilt.add(beam)
+    root.add(tilt)
   }
 
   // Three grand hanging chandeliers with candles & warm point lights
@@ -443,9 +560,14 @@ export function buildSanctum(scene) {
   const dust = new T.P(dustGeo, new T.i({ color: 0xe6ecff, size: 0.12, map: getSoftDotTexture(), transparent: true, opacity: 0.75, depthWrite: false, blending: 2 }))
   root.add(dust)
 
-  let time = 0
+  // Act lighting is continuous. Moonlight from the windows cools down as the fight escalates,
+  // while lit shrines retain a bright warm footprint the player can relocate under pressure.
+  const dusk = new T.C(0x25375b), eclipse = new T.C(0x472040)
+  const windowCool = new T.C(0xa9cbff), windowRose = new T.C(0xff9dae)
+  let time = 0, act = 0, mix = 0
   return {
     root, lamps, columns, keyLight: key, hemi, fill, rim,
+    setAct(idx) { act = Math.max(0, Math.min(idx / 3, 1)) },
     setLampLit(idx, lit) {
       const L = lamps[idx]
       if (!L) return
@@ -454,9 +576,19 @@ export function buildSanctum(scene) {
       L.light.intensity = lit ? 18 : 0
       L.groundRing.material.opacity = lit ? 0.85 : 0.24
     },
-    resetLamps() { lamps.forEach((_, i) => this.setLampLit(i, false)) },
+    resetLamps() { lamps.forEach((L, i) => { L.healCooldown = 0; this.setLampLit(i, false) }); act = mix = 0 },
     update(dt, focus) {
       time += dt
+      mix += (act - mix) * (1 - Math.exp(-1.15 * dt))
+      scene.fog.color.copy(dusk).lerp(eclipse,mix)
+      scene.fog.density = 0.014 + mix * 0.004
+      rim.color.copy(windowCool).lerp(windowRose,mix)
+      for (const m of glassMats) {
+        m.emissive.copy(windowCool).lerp(windowRose,mix)
+        m.emissiveIntensity = 0.9 + 0.13 * Math.sin(time*0.75)
+      }
+      beamMat.color.copy(rim.color)
+      beamMat.opacity = 0.16 + Math.sin(time * 0.8) * 0.03
       lamps.forEach((L, i) => {
         L.core.rotation.y += dt * (L.lit ? 1.6 : 0.5)
         L.core.position.y = 1.95 + Math.sin(time * 2 + i) * 0.07

@@ -14,3 +14,11 @@
 #returnCut b{color:#ffd27f}#returnCut i{margin-top:.31em;background:#ffd27f;height:2px}#returnCut[hidden]{display:none}
 @media(max-height:540px){#dockLog{font-size:12px;top:2.5vh}#dockLog>div{padding:.54em .77em;width:200px}#dockMap{width:57px}.hRoutes{margin:5px 0}.hRoutes>div{padding:4px 0;gap:2px}}
 @media(max-width:580px){#dockLog{top:2vh;font-size:12px}#dockLog>div{width:203px}#dockMap{width:53px}}
+
+#returnCut{display:flex;align-items:center;gap:1.25em;bottom:19%;pointer-events:none;white-space:nowrap;font-size:clamp(13px,1.14vw,18px);font-family:"Noto Serif SC",serif;letter-spacing:.08em}
+#returnCut[hidden],#returnCut span[hidden]{display:none}
+#returnCut em{font-style:normal;margin-left:.8em}
+#returnCut span{animation:counter-open .12s ease-out}
+@keyframes counter-open{from{opacity:0;translate:0 .25em}}
+@media(max-width:650px){#returnCut{gap:.5em;bottom:26%;letter-spacing:0;padding-inline:1em}#returnCut em{margin-left:.45em}}
+@media(prefers-reduced-motion:reduce){#returnCut span{animation:none}}

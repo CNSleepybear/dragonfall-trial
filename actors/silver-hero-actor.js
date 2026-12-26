@@ -27,7 +27,8 @@ const HERO_PROFILES = [
 ]
 
 const pool = [] // one reusable actor per hero index (2P hero indices are always distinct in game)
-let preloadPromise = null
+let sharedSetup = null
+const pending = new Map()
 
 async function fetchManifest() {
   const r = await fetch('./assets/silver-girls/manifest.json')
@@ -35,34 +36,38 @@ async function fetchManifest() {
   return r.json()
 }
 
-export function preloadSilverHeroes() {
-  if (preloadPromise) return preloadPromise
-  preloadPromise = (async () => {
-    const manifest = await fetchManifest()
-    const { createSharedNPRUniforms } = await import('./npr-material.js')
-    const sharedNPR = createSharedNPRUniforms()
-    sharedNPR.uRim.value = 1.15
-    await Promise.all(HERO_PROFILES.map(async (hp, heroIdx) => {
-      if (pool[heroIdx]) return
+// Load only the deployed party. Standalone model tools may request all five.
+// Concurrent scenes reuse in-flight decodes and a failed import remains retryable.
+export async function preloadSilverHeroes(team = HERO_PROFILES.map((_,i) => i)) {
+  sharedSetup ??= Promise.all([fetchManifest(), import('./npr-material.js')])
+    .then(([manifest, {createSharedNPRUniforms}]) => {
+      const npr = createSharedNPRUniforms()
+      npr.uRim.value = 1.15
+      npr.uSceneLight.value = 1
+      return {manifest, npr}
+    }).catch(err => {sharedSetup = null; throw err})
+  const {manifest, npr} = await sharedSetup
+  const party = new Set(team.map(i => HERO_PROFILES[i] ? Number(i) : 0))
+  if (!party.size) party.add(0)
+  await Promise.all([...party].map(heroIdx => {
+    if (pool[heroIdx]) return
+    if (pending.has(heroIdx)) return pending.get(heroIdx)
+    const load = (async () => {
+      const hp = HERO_PROFILES[heroIdx]
       const meta = manifest.characters.find(c => c.id === hp.id)
-      const baseProf = SILVER_ROSTER.find(r => r.id === hp.id)
-      const profile = { ...baseProf, color: baseProf.color }
-      const sa = new SilverActor(meta, profile, await loadGlbRes(meta.glb, sharedNPR), {
-        ring: false, startClip: 'cb_idle'
+      const profile = { ...SILVER_ROSTER.find(r => r.id === hp.id) }
+      const sa = new SilverActor(meta, profile, await loadGlbRes(meta.glb, npr), {
+        ring: false, combatMotion: true, startClip: 'cb_idle'
       })
       installExtraClips(sa.player)
-      sa.setNPR(sharedNPR, 1.0, 0.45, 0.0, 1.15)
-      const inst = new SilverMainHero(heroIdx, sa, profile, hp)
-      pool[heroIdx] = inst
-    }))
-    if (typeof window !== 'undefined') window.__silverMainPool = pool
-    return true
-  })().catch(err => {
-    console.error('preloadSilverHeroes failed:', err)
-    preloadPromise = null
-    throw err
-  })
-  return preloadPromise
+      sa.setNPR(npr, 1.0, 0.45, 0.0, 1.15)
+      pool[heroIdx] = new SilverMainHero(heroIdx, sa, profile, hp)
+    })().finally(() => pending.delete(heroIdx))
+    pending.set(heroIdx, load)
+    return load
+  }))
+  if (typeof window !== 'undefined') window.__silverMainPool = pool
+  return true
 }
 
 async function loadGlbRes(url, sharedNPR) {
@@ -80,12 +85,13 @@ export function beginSilverHeroSession() {
   }
 }
 
-export function createSilverGameHero(heroIdx, scene) {
+export function createSilverGameHero(heroIdx, scene, floor = null) {
   const idx = Math.max(0, Math.min(4, Number(heroIdx) || 0))
   let inst = pool[idx]
   if (!inst) inst = pool.find(Boolean)
   inst.inUse = true
   inst.resetState()
+  if (inst.sa.motion) inst.sa.motion.floor = floor
   installExtraClips(inst.sa.player)
   inst.attachScene(scene)
   inst.sa.player.paused = false
@@ -112,8 +118,7 @@ class SilverMainHero {
       const anchor = new T.G()
       anchor.name = 'BladeTrailAnchor'
       wg.add(anchor)
-      const isStaff = profile.weapon === 'staff' || profile.weapon === 'scepter'
-      anchor.userData.tip = new T.V(0, isStaff ? 0.78 : 0.84, 0)
+      anchor.userData.tip = new T.V(0, sa.weaponInfo.tipY, 0)
       this.blades = [{ sword: anchor, a: -1 }]
     } else {
       this.blades = []
@@ -165,6 +170,7 @@ class SilverMainHero {
   }
 
   resetState() {
+    this.sa.motion?.reset()
     this._prevDown = false
     this._standUpAge = -1
     this._idleTime = 0.35
@@ -173,6 +179,7 @@ class SilverMainHero {
     this._glowBoost = 0
     this._landAge = -1
     this._lastRootY = null
+    this._groundY = null
     this._vySmooth = 0
     this._airDropTime = 0
     if (this.bottle) this.bottle.visible = false
@@ -290,8 +297,15 @@ class SilverMainHero {
     // Automatic terrain-drop landing cushion in locomotion (bridge/cliff drops tracked from root Y velocity)
     const isLocoState = st === 'idle' || st === 'run' || st === 'sprint'
     const rootY = this.root.position.y
-    if (this._lastRootY !== null && safeDt > 1e-4 && isLocoState) {
-      const vy = (rootY - this._lastRootY) / safeDt
+    const ground = this.sa.motion?.floor?.(this.root.position.x, this.root.position.z) ?? 0
+    // Following a continuous slope is not a fall. A checkpoint warp must not
+    // prime the landing clip for the first stride after it.
+    if (this._lastRootY !== null && Math.abs(rootY - this._lastRootY) > Math.max(.68, 11*safeDt)) {
+      this._landAge = -1
+      this._airDropTime = this._vySmooth = 0
+    } else if (this._lastRootY !== null && safeDt > 1e-4 && isLocoState) {
+      const travel = ground - (this._groundY ?? ground)
+      const vy = (rootY - this._lastRootY - (Math.abs(travel) < .25 ? travel : 0)) / safeDt
       this._vySmooth += (vy - this._vySmooth) * (1 - Math.exp(-14 * safeDt))
       if (this._vySmooth < -1.9) this._airDropTime += safeDt
       else if (this._airDropTime > 0) {
@@ -300,6 +314,7 @@ class SilverMainHero {
       }
     } else { this._vySmooth = 0; this._airDropTime = 0 }
     this._lastRootY = rootY
+    this._groundY = ground
 
     // Revive detection -> dedicated st_standUp transition (cancelable by any non-idle intent)
     if (s.down || st === 'dead') {
@@ -344,6 +359,7 @@ class SilverMainHero {
       }
     }
 
+    player.loopStrafe = plan.kind === 'loco'
     const clipObj = player.clips[plan.clip]
     const dur = clipObj?.duration || 1
     if (!clipObj) return
@@ -363,7 +379,10 @@ class SilverMainHero {
       player.time = clipTime
     } else {
       // Locomotion: smooth signed cycle rate + shared gait phase accumulator across gait clips
-      const k = 1 - Math.exp(-9 * safeDt)
+      // Crossfade handles pose entry. Do not spend the first 100 ms skating
+      // at the stale cycle rate from the last dash or backward step.
+      const k = this.lastActionInfo.kind === 'loco' && this._locoCycleRate * plan.cycleRate > 0
+        ? 1 - Math.exp(-19 * safeDt) : 1
       this._locoCycleRate += ((plan.cycleRate || 0) - this._locoCycleRate) * k
       this._locoPhase = wrap01(this._locoPhase + safeDt * this._locoCycleRate)
       clipTime = this._locoPhase * dur
@@ -374,7 +393,7 @@ class SilverMainHero {
     player.speed = 1
 
     if (plan.trailActive) this.sa.emitTrail(0.06, this.heroProfile.color)
-    this.sa.update(safeDt)
+    this.sa.update(safeDt, true)
 
     // Smooth weapon emissive boost synced to strike windows (no glow pop)
     const targetGlow = plan.glowLock || plan.trailActive ? 1 : 0
@@ -418,6 +437,8 @@ class SilverMainHero {
       this.sa.weaponInfo.spinner.rotation.y += safeDt * 16 // gearsaw blade spins up during whirlwind skill
     }
 
+    // Sample after armor recoil and all rig adjustments, on the final blade.
+    this.sa.trail?.update(safeDt)
     this.root.visible = true
     this.lastActionInfo = {
       state: st, kind: plan.kind, clip: plan.clip, clipTime: +clipTime.toFixed(4),

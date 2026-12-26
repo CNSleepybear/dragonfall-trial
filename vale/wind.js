@@ -39,17 +39,36 @@ export function projectWind(s,wind){
       float inside=axis-windHit.y*r;
       if(windState.y<.5&&r<.65)inside=.65-r;
       if(windHit.y<-.999)inside=1.;
+      // When Fourfold Wind stops tracking (23% of wind-up), reveal a
+      // double silver feather on each clear diagonal. Never mark these
+      // while the attack is turning, during the hit, or outside its radius.
+      if(windState.y>.5&&windState.z==0.&&inside<0.&&reach>.0&&windHit.z>=.23){
+        float gap=abs(abs(along)-abs(side))*.70710678;
+        float lane=1.-smoothstep(.02,.38,gap);
+        float signal=smoothstep(.23,.32,windHit.z);
+        float lengthMask=smoothstep(.81,1.52,r)*smoothstep(.0,.62,reach);
+        float spacing=abs(fract((r+.82*gap-.38*windHit.z)*.71)-.5);
+        float glyph=1.-smoothstep(.023,.06,spacing);
+        vec3 glimmer=vec3(.057,.48,.55)*lane*signal*lengthMask;
+        outgoingLight+=glimmer*(.12+.89*glyph)*smoothstep(.08,.31,-inside);
+      }
       if(min(inside,reach)>=0.){
         float u=r/windHit.x,life=windHit.z;
         float rim=exp(-reach*29.)+exp(-inside*68.);
         float sweep=exp(-abs(u-life)*67.);
         float glint=windState.z>0.?1.:windHit.w;
         float bar=pow(max(0.,axis/max(.01,r)),82.);
-        float offset=sqrt(max(0.,r*r-axis*axis));
-        float ticks=smoothstep(.86,.99,cos(8.7*(r+offset*.85)))*bar;
+        // Short crossbars in danger, chevrons only in the open lanes.
+        float ticks=smoothstep(.86,.99,cos(8.7*r))*bar;
         vec3 tint=mix(vec3(1.,.048,.016),vec3(1.,.43,.063),glint);
         float edge=.62*rim+.63*sweep+.37*ticks+.11*bar;
         float fill=.16+.21*life+.069*cos(15.*u-12.*life);
+        // A second rim lands at the start of the parry window, keeping
+        // the change legible even when red and gold are hard to separate.
+        if(glint>.5&&windState.z==0.){
+          edge+=.58*exp(-abs(reach-.145)*53.);
+          fill+=.095*bar;
+        }
         if(windState.z>0.){
           edge+=1.63*exp(-abs(u-windState.z)*19.);
           fill+=bar;

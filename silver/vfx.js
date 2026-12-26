@@ -33,7 +33,7 @@ export class VFXManager {
     const m = new T.g({ color, transparent: true, opacity: 0.9, depthWrite: false, side: 2 })
     const mesh = new T.c(new T.a9(innerRatio, 1, 64), m)
     mesh.rotation.x = -Math.PI / 2
-    mesh.position.set(x, y, z)
+    mesh.position.set(x, (this.ground?.(x,z)||0)+y, z)
     return this._add(mesh, dur, (o, u) => {
       const s = radius * (0.18 + 0.82 * (1 - Math.pow(1 - u, 3)))
       o.scale.setScalar(s)
@@ -44,23 +44,23 @@ export class VFXManager {
   pillar(x, z, radius, color, dur = 0.8) {
     const m = new T.g({ color, transparent: true, opacity: 0.45, depthWrite: false, side: 2 })
     const mesh = new T.c(new T.k(radius * 0.7, radius, 32, 1, true), m)
-    mesh.position.set(x, 0, z)
+    const base=this.ground?.(x,z)||0
+    mesh.position.set(x, base, z)
     return this._add(mesh, dur, (o, u) => {
-      o.position.y = 4.5 * u
+      o.position.y = base + 4.5 * u
       o.scale.set(1 + u * 0.4, 1, 1 + u * 0.4)
       o.material.opacity = 0.5 * (1 - u)
     })
   }
 
   // Curved sword slash ribbon oriented by yaw (facing dir = sin(yaw), cos(yaw))
-  slash(x, z, yaw, radius, color, combo = 0, dur = 0.24) {
-    const arc = Math.PI * 0.95
+  slash(x, z, yaw, radius, color, combo = 0, dur = 0.24, arc = Math.PI * 0.95) {
     const shapeGeo = new T.a9(radius * 0.92, radius, 36, 1, -Math.PI / 2 - arc / 2, arc)
     const mesh = new T.c(shapeGeo, new T.g({ color, transparent: true, opacity: 0.52, depthWrite: false, side: 2, blending: 2 }))
     mesh.rotation.x = -Math.PI / 2
     const wrap = new T.G()
     wrap.add(mesh)
-    wrap.position.set(x, 1.02, z)
+    wrap.position.set(x, 1.02+(this.ground?.(x,z)||0), z)
     wrap.rotation.y = yaw
     mesh.rotation.z = 0
     wrap.rotation.z = combo === 1 ? -0.28 : 0.22
@@ -85,6 +85,7 @@ export class VFXManager {
     geo.setAttribute('position', new T.b(pos, 3))
     const mat = new T.i({ color, size: 0.16, map: getSoftDotTexture(), transparent: true, opacity: 0.95, depthWrite: false, blending: 2 })
     const pts = new T.P(geo, mat)
+    pts.position.y=this.ground?.(x,z)||0
     return this._add(pts, dur, (o, u, dt) => {
       const arr = o.geometry.attributes.position.array
       for (let i = 0; i < count; i++) {
@@ -138,7 +139,7 @@ export class VFXManager {
     const tex = new T.a7(c); tex.colorSpace = T.S || tex.colorSpace
     const mesh = new T.c(new T.q(1, 64), new T.g({ map: tex, transparent: true, opacity: 0.85, depthWrite: false }))
     mesh.rotation.x = -Math.PI / 2
-    mesh.position.set(x, 0.04, z)
+    mesh.position.set(x, 0.04+(this.ground?.(x,z)||0), z)
     mesh.scale.setScalar(radius)
     return this._add(mesh, dur, (o, u, dt) => {
       o.rotation.z += dt * (style === 'clock' ? 0.55 : -0.4)
@@ -167,7 +168,7 @@ export class VFXManager {
     }
     const item = this._add(g, dur, (o, u, dt) => {
       const p = getPos()
-      o.position.set(p.x, 0, p.z)
+      o.position.set(p.x, this.ground?.(p.x,p.z)||0, p.z)
       for (let i = 0; i < count; i++) {
         const a = item.t * 3.2 + i * Math.PI * 2 / count
         const child = o.children[i]
@@ -187,18 +188,28 @@ export class VFXManager {
       const u = Math.min(1, it.t / it.life)
       if (it.tick) it.tick(it.obj, u, dt, it)
       if (it.t >= it.life) {
-        this.scene.remove(it.obj)
-        it.obj.traverse(o => {
-          if (o.geometry) o.geometry.dispose?.()
-          if (o.material) { o.material.map?.dispose?.(); o.material.dispose?.() }
-        })
+        this._disposeEffect(it.obj)
         this.items.splice(i, 1)
       }
     }
   }
 
+  _disposeEffect(root) {
+    this.scene.remove(root)
+    const materials = new Set()
+    root.traverse(o => {
+      o.geometry?.dispose()
+      if (o.material) materials.add(o.material)
+    })
+    for (const m of materials) {
+      // Spark and world dust share the same atlas for the lifetime of the scene.
+      if (m.map && m.map !== _softDotTex) m.map.dispose()
+      m.dispose()
+    }
+  }
+
   clear() {
-    for (const it of this.items) this.scene.remove(it.obj)
+    for (const it of this.items) this._disposeEffect(it.obj)
     this.items.length = 0
   }
 }

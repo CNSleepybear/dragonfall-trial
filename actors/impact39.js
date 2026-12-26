@@ -6,7 +6,8 @@ export function classify(e){
  if(e.type!=='hit')return ''
  if(e.target?.hero!=null)return 'hurt'
  if(e.kind==='parry')return 'parry'
- if(e.actor?.attack?.execution&&e.actor.attack.confirmed)return 'return'
+ if((e.actor?.attack?.execution||e.actor?.attack?.fold)&&e.actor.attack.confirmed)return 'return'
+ if(e.actor?.hero===0&&e.kind==='skill'&&!e.breaking&&e.actor.attack?.index<4)return 'cut'
  if(e.breaking)return 'break'
  if(e.kind==='heavy'||e.finisher)return 'heavy'
  return e.kind==='skill'?'skill':'light'
@@ -14,7 +15,7 @@ export function classify(e){
 export function pause39(e,base){
  if(e.type==='parry')return .088
  const label=classify(e)
- const times={parry:.098,return:.116,break:.101,heavy:.079,light:.029,skill:.061,hurt:.056}
+ const times={cut:.017,parry:.098,return:.116,break:.101,heavy:.079,light:.029,skill:.061,hurt:.056}
  return times[label]?min(.122,.32*base+.68*times[label]):base
 }
 export function makeImpact(scene,high){
@@ -52,7 +53,7 @@ export function makeImpact(scene,high){
     const kind=classify(e)
     if(!kind)return
     const guard=kind==='parry',counter=kind==='return',hurt=kind==='hurt'
-    const amount39=guard?1.02:counter?1.15:kind==='break'?1.04:hurt?.78:kind==='light'?.41:kind==='skill'?.73:.87
+    const amount39=guard?1.02:counter?1.15:kind==='break'?1.04:hurt?.78:(kind==='light'||kind==='cut')?.41:kind==='skill'?.73:.87
     let yaw=Math.atan2(e.target.x-e.actor.x,e.target.z-e.actor.z)
     const sign=e.actor.combo===1?-1:1
     let seed=(Math.floor(point.x*1007)+Math.floor(point.z*541)+43557)>>>0

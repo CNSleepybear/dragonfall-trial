@@ -1,3 +1,4 @@
+import {opening, LINK_WINDOW} from '../actors/combat-flow.js'
 import {X,Z,best,medal,limit} from './dock.js'
 const classes=['时计速斩','紫晶霜潮','蔷薇破韧','月华圣杖','齿轮风暴']
 const labels=['薇尔拉','露克丝','赤璃','月眠','青栀']
@@ -27,16 +28,38 @@ export function result(panel,btn,g){
 let board,dial,tip,bar,word,icon,position,low,span,mark,rip
 export function removeDock(){board?.remove();board=null;rip?.remove();rip=null;document.body.classList.remove('inDock')}
 export function counter(g){
- const p=g.players[0]
- if(!p?.reprisal){if(rip)rip.hidden=true;return}
- const tgt=g.enemies.find(e=>e.id===p.reprisalId)
- const ready=p.reprisal>0&&tgt?.hp>0&&tgt.state==='stun'&&Math.hypot(tgt.x-p.x,tgt.z-p.z)<=3.95
- if(!ready){if(rip)rip.hidden=true;return}
+ const hud=document.getElementById('hud')
+ const choices=g.players.map(p=>{
+   if(!p.hp || p.down || g.status!=='playing' || p.sta<29) return null
+   if(p.reversal>0) return ['瞬隙','返月',p.reversal/1.52]
+   if(p.reprisal>0) {
+     const tgt=g.enemies.find(e=>e.id===p.reprisalId)
+     if(tgt?.hp>0 && tgt.state==='stun' && (!p.lock || p.lock===tgt) && Math.hypot(tgt.x-p.x,tgt.z-p.z)<=3.95)
+       return ['破势','回锋',p.reprisal/.98]
+   }
+   if(opening(p,g.enemies)) return ['连中','折月',p.linkLeft/LINK_WINDOW]
+   return null
+ })
+ if(!choices.some(Boolean)){if(rip)rip.hidden=true;return}
  if(!rip?.isConnected){
-   rip=document.createElement('div');rip.id='returnCut'
-   rip.innerHTML='<b>破势</b>　 K　回锋<i></i>';document.getElementById('hud').append(rip)
+   rip=document.createElement('div')
+   rip.id='returnCut'
+   rip.innerHTML='<span><b></b><em></em><i></i></span>'.repeat(2)
+   hud.append(rip)
  }
- rip.hidden=false;rip.lastElementChild.style.transform='scaleX('+p.reprisal/.98+')'
+ rip.hidden=false
+ for(const [i,slot] of Array.from(rip.children).entries()){
+   const c=choices[i]
+   slot.hidden=!c
+   if(!c)continue
+   const [label,action,remaining]=c
+   const key=i===1?'2':matchMedia('(pointer: coarse)').matches?'重击':'K'
+   const title=(g.players.length>1?(i+1)+'P · ':'')+label
+   const text=key+'　'+action
+   if(slot.children[0].textContent!==title)slot.children[0].textContent=title
+   if(slot.children[1].textContent!==text)slot.children[1].textContent=text
+   slot.children[2].style.transform='scaleX('+Math.min(1,remaining)+')'
+ }
 }
 export function hud(g,view){
  const d=g.dock,p=g.players[0]

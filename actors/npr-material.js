@@ -15,6 +15,7 @@ export function createSharedNPRUniforms() {
     uOutline: { value: 0.0 },    // outline thickness in screen pixels (0 = off; thin hair/lace prefer clean cel)
     uProjScale: { value: 0.00056 }, // 2*tan(fov/2)/drawingBufferHeight (updated by page)
     uRim: { value: 1.0 },        // rim light strength
+    uSceneLight: { value: 0.0 }, // preserve neutral codex lighting unless a level opts in
     uShadeSoft: { value: 0.05 }  // shadow band softness
   }
 }
@@ -36,6 +37,7 @@ export function createNPRMaterial(baseParams, shared) {
     shader.uniforms.uNprMix = shared.uNprMix
     shader.uniforms.uSharp = shared.uSharp
     shader.uniforms.uRim = shared.uRim
+    shader.uniforms.uSceneLight = shared.uSceneLight
     shader.uniforms.uShadeSoft = shared.uShadeSoft
 
     shader.fragmentShader = shader.fragmentShader
@@ -43,6 +45,7 @@ export function createNPRMaterial(baseParams, shared) {
 uniform float uNprMix;
 uniform float uSharp;
 uniform float uRim;
+uniform float uSceneLight;
 uniform float uShadeSoft;
 `)
       .replace('#include <map_fragment>', `#ifdef USE_MAP
@@ -55,7 +58,10 @@ uniform float uShadeSoft;
   vec3 nprU = texture2D( map, nprUv + vec2( 0.0, nprTx.y ) ).rgb;
   vec3 nprBlur = ( nprL + nprR + nprD + nprU ) * 0.25;
   float skinWarm = smoothstep( 0.014, 0.055, nprC0.r - nprC0.b ) * smoothstep( 0.15, 0.34, dot( nprC0.rgb, vec3( 0.3333 ) ) );
-  float sharpAmt = uSharp * mix( 0.55, 1.45, skinWarm );
+  // Avoid sharpening subpixel lace, distant strands and foreshortened armour.
+  vec2 footprint = fwidth(nprUv) / nprTx;
+  float fadeDetail = smoothstep(1.3, 3.7, max(footprint.x,footprint.y));
+  float sharpAmt = uSharp * mix( 0.55, 1.32, skinWarm ) * (1.0 - 0.91*fadeDetail);
   vec3 nprSharp = max( vec3( 0.0 ), nprC0.rgb + ( nprC0.rgb - nprBlur ) * sharpAmt );
   vec3 nprLift = pow( max( nprSharp, vec3( 0.0 ) ), vec3( 0.88 ) );
   float nprLum = dot( nprLift, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -98,16 +104,35 @@ uniform float uShadeSoft;
   cel += baseC * b3 * 0.05;
 
   // Soft silver-rose anime rim light
-  float fres = pow( 1.0 - max( dot( nrmT, vdirT ), 0.0 ), 3.2 );
+  float fres = pow( 1.0 - clamp( dot( nrmT, vdirT ), 0.0, 1.0 ), 3.2 );
   vec3 rimC = mix( vec3( 0.76, 0.86, 1.0 ), vec3( 1.0, 0.90, 0.92 ), isSkin );
   float rimAmt = smoothstep( 0.42, 0.88, fres ) * smoothstep( -0.25, 0.35, ndl + 0.15 );
   cel += rimC * rimAmt * uRim * 0.30;
 
+  // Keep the hand-painted local value, but let live light (including
+  // contact flashes), shadow and the key's actual orientation reach the actor.
+  // A hue-preserving shoulder prevents the white dresses from clipping.
+  if (uSceneLight > 0.0) {
+    vec3 lit = max(outgoingLight,vec3(0.0));
+    lit /= 1.0 + max(0.0, max(max(lit.r,lit.g),lit.b)-1.18)*0.65;
+    vec3 sceneCel = mix(cel, lit, mix(.245,.155,isSkin));
+    #if NUM_DIR_LIGHTS > 0
+      vec3 keyT = normalize(directionalLights[0].direction);
+      vec3 radiance = max(directionalLights[0].color,vec3(.001));
+      vec3 daylight = radiance/max(.25,max(radiance.r,max(radiance.g,radiance.b)));
+      float edgeFacing = smoothstep(-.37,.7,dot(nrmT,keyT));
+      float horizon = smoothstep(-.28,.68,-dot(vdirT,keyT));
+      float thinEdge = smoothstep(.065,.86,fres);
+      float bounce = (.035+.115*horizon) * (.12+.88*edgeFacing) * thinEdge;
+      sceneCel += daylight * bounce * uRim;
+    #endif
+    cel = mix(cel,sceneCel,uSceneLight);
+  }
   outgoingLight = mix( outgoingLight, cel, uNprMix );
 }
 #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'moe-npr-v4'
+  m.customProgramCacheKey = () => 'moe-npr-v5'
   return m
 }
 

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0d1324">
 <link rel="icon" href="art/crest.svg">
 <link rel="stylesheet" href="silver/style.css">
+<link rel="stylesheet" href="./pilgrimage/forge.css">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -32,6 +33,7 @@
         <p class="muted">全新角色阵容 · 三节指骨蒙皮 · 60 套动作驱动 · 遗灯守卫战</p>
       </div>
       <div class="sel-links">
+        <a href="./pilgrimage.html" class="ghost-link">长夜巡礼</a>
         <a href="./silver-codex.html" class="ghost-link">白银图鉴</a>
         <a href="./index.html" class="ghost-link">返回主游戏</a>
       </div>
@@ -101,6 +103,7 @@
   <div id="enemy-bars"></div>
   <div id="floats"></div>
   <div id="vignette"></div>
+  <div id="duel-hint" hidden><b></b><i></i></div>
   <div id="prompt" class="prompt"></div>
   <div id="toast" class="toast" role="status"></div>
 
@@ -150,6 +153,23 @@
 <script type="module">
 import { SilverGame } from './silver/game.js'
 const canvas = document.getElementById('gl')
+const night = new URLSearchParams(location.search).get('night')
+const wild = new URLSearchParams(location.search).has('wild')
+if (night || wild) {
+  try {
+    if(wild){
+      const { enterWild } = await import('./pilgrimage/wild.js')
+      await enterWild(canvas)
+    }else{
+      const { enter } = await import('./pilgrimage/watch.js')
+      await enter(canvas, night)
+    }
+  } catch(err) {
+    console.error(err)
+    document.getElementById('loading-screen').hidden=false
+    document.getElementById('load-text').innerHTML='无法进入夜境。请检查 WebGL 2 与本地服务，进度保留在战前。<br><a href="./pilgrimage.html">返回巡礼地图</a>'
+  }
+} else {
 const game = new SilverGame(canvas, { preserve: true })
 window.__silverGame = game
 try {
@@ -173,6 +193,7 @@ try {
   console.error('Silver mode init failed:', err)
   const t = document.getElementById('load-text')
   if (t) { t.textContent = '加载失败：' + (err?.message || err); t.style.color = '#ff9aa8' }
+}
 }
 </script>
 </body>

@@ -55,7 +55,8 @@ const VALE_POS = [
 export function installSilverNPCs(scene, groundFn) {
   const npcs = []
   let initPromise = null
-  let lastModeKey = null
+  let lastModeKey = null, speaker = null
+  const projected = new T.V()
   let group = new T.G()
   group.name = 'LegacyCompanionsNPC'
   scene.add(group)
@@ -70,12 +71,15 @@ export function installSilverNPCs(scene, groundFn) {
   const style = document.createElement('style')
   style.id = 'silver-npc-style'
   style.textContent = `
-    .npc-tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);text-align:center;transition:opacity .25s;will-change:transform}
-    .npc-name{display:inline-block;padding:4px 11px;min-width:88px;border-radius:12px;font:600 12px/1.4 "Noto Serif SC","Songti SC",serif;letter-spacing:.08em;color:#f7e7c3;background:rgba(12,18,32,.78);border:1px solid rgba(216,186,126,.48);box-shadow:0 2px 10px rgba(0,0,0,.4);white-space:nowrap}
-    .npc-name small{display:block;font:400 9.5px/1.3 sans-serif;color:#c9d2ea;margin:2px 0 0;letter-spacing:0}
-    .npc-bubble{margin:6px auto 0;max-width:212px;padding:6px 10px;border-radius:11px;font:11.5px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#1f2438;background:rgba(255,248,232,.94);border:1px solid rgba(184,145,80,.65);box-shadow:0 6px 20px rgba(0,0,0,.28);position:relative;opacity:0;transition:opacity .3s}
-    .npc-bubble.on{opacity:1}
-    .npc-bubble:after{content:'';position:absolute;left:50%;top:-6px;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:6px solid rgba(255,248,232,.96)}
+    #silver-npc-overlay{display:none}
+    body[data-mode="play"] #silver-npc-overlay{display:block}
+    .npc-tag{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;color:#fff4d9;will-change:transform;text-shadow:0 1px 3px #14100d,0 1px 6px #14100d}
+    .npc-name{display:inline-block;font:600 clamp(12px,.92vw,16px)/1.5 "Noto Serif SC","Songti SC",serif;letter-spacing:.16em;background:linear-gradient(90deg,transparent,#17161c91 31%,#17161c91 70%,transparent);padding:3px 19px}
+    .npc-name:after{content:"";display:block;width:5px;height:5px;margin:4px auto 0;background:#e4b874;box-shadow:0 0 1px 1px #352813;transform:rotate(45deg)}
+    .npc-bubble{display:none}
+    .npc-bubble.on{display:block;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);max-width:min(230px,54vw);width:max-content;white-space:normal;text-wrap:balance;background:linear-gradient(90deg,#12131888,#11121bea 15%,#10151ceb 85%,#13151c88);border-block:1px solid #bf9e6259;color:#ffebc7;padding:7px 14px;font:13px/1.6 "Noto Serif SC","Songti SC",serif;animation:npc-speak .21s ease-out}
+    @keyframes npc-speak{from{opacity:0;translate:0 4px}}
+    @media(prefers-reduced-motion:reduce){.npc-bubble.on{animation:none}}
   `
   document.head.appendChild(style)
   document.body.appendChild(overlay)
@@ -92,12 +96,12 @@ export function installSilverNPCs(scene, groundFn) {
         try { h.cloth?.setEnabled?.(true) } catch {}
         const tag = document.createElement('div')
         tag.className = 'npc-tag'
-        tag.innerHTML = `<div class="npc-name">${info.name}<small>${info.title}</small></div><div class="npc-bubble"></div>`
+        tag.innerHTML = `<div class="npc-name">${info.name}</div><div class="npc-bubble"></div>`
         overlay.appendChild(tag)
         npcs.push({
           ...info, h, tag, bubbleEl: tag.querySelector('.npc-bubble'),
           x: 0, z: 0, baseYaw: 0, yaw: 0, tx: 0, tz: 0, active: true,
-          lineIdx: 0, lineTimer: 0, bubbleUntil: 0, bubbleLine: '', lastNear: false
+          lineIdx: 0, lineTimer: 0
         })
       }
       window.__silverNPCs = npcs
@@ -114,6 +118,8 @@ export function installSilverNPCs(scene, groundFn) {
     const key = inCityVale ? 'vale' : 'city'
     if (key === lastModeKey) return
     lastModeKey = key
+    speaker?.bubbleEl.classList.remove('on')
+    speaker = null
     const positions = inCityVale ? VALE_POS : CITY_POS
     npcs.forEach((n, i) => {
       const [x, z, yaw] = positions[i]
@@ -142,11 +148,20 @@ export function installSilverNPCs(scene, groundFn) {
         }
       }
 
+      group.visible = show
       if (!show) {
+        speaker?.bubbleEl.classList.remove('on')
+        speaker = null
         for (const n of npcs) if (n.tag.style.display !== 'none') n.tag.style.display = 'none'
         return
       }
 
+      const combat = game.players.some(p => p.lock || p.down || !['idle','run','sprint'].includes(p.state)) ||
+        game.enemies.some(e => e.hp > 0 && e.aggro && Math.hypot(e.x-p0.x,e.z-p0.z)<10)
+      const quiet = !combat && !game.vista && !(game.homecoming && game.time-game.homecoming.start < 6) && game.status === 'playing'
+      const canSpeak = quiet && game.players.some(p=>p.hp > 0 && p.state==='idle')
+      let best = Infinity, next = null
+      camera.updateMatrixWorld()
       const stepDt = Math.min(0.08, Math.max(0.001, dt || 0.016))
       for (let i = 0; i < npcs.length; i++) {
         const n = npcs[i]
@@ -181,35 +196,43 @@ export function installSilverNPCs(scene, groundFn) {
           })
         } catch {}
 
-        // Speech bubble lifecycle
-        n.lineTimer += stepDt
-        const entered = near && !n.lastNear
-        if (entered || (near && n.lineTimer > 7.5)) {
-          if (!entered && near) n.lineIdx = (n.lineIdx + 1) % n.lines.length
-          n.lineTimer = 0
-          n.bubbleLine = n.lines[n.lineIdx % n.lines.length]
-          n.bubbleUntil = time + 6.2
+        const v = projected.set(n.x, gy + 1.99, n.z).project(camera)
+        const sx = (v.x * .5 + .5) * innerWidth, sy = (.5 - v.y * .5) * innerHeight
+        const visible = quiet && nd < 13 && v.z > -1 && v.z < 1 && sx > 38 && sx < innerWidth-38 &&
+          sy > 60 && sy < innerHeight*.8 && !(sx>innerWidth*.79 && sy<innerHeight*.33)
+        n.tag.style.display = visible ? 'block' : 'none'
+        if (!visible) continue
+        n.tag.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`
+        n.tag.style.opacity = String(Math.min(1,(13-nd)*.24))
+        // Keep the current speaker until another is clearly closer. A greeting
+        // only appears if a player intentionally stops within talking distance.
+        const edge = Math.min(134,innerWidth*.28)
+        const score = nd + .96*Math.abs(v.x) - (speaker === n ? .55 : 0)
+        if (canSpeak && nearest?.state==='idle' && nd < (speaker===n?3.95:3.35) &&
+            sx > edge && sx < innerWidth-edge && sy > 141 && score < best) {
+          best = score
+          next = n
         }
-        n.lastNear = near
-        const showBubble = near && time < n.bubbleUntil && n.bubbleLine
-        if (n.bubbleEl._line !== (showBubble ? n.bubbleLine : '')) {
-          n.bubbleEl._line = showBubble ? n.bubbleLine : ''
-          n.bubbleEl.textContent = showBubble ? n.bubbleLine : ''
+      }
+      if (speaker !== next) {
+        speaker?.bubbleEl.classList.remove('on')
+        speaker = next
+        if (next) {
+          next.lineTimer = 0
+          const advice = lastModeKey === 'vale' ? [
+            '东边芦花里藏着一口铃，西边那口在枫林。',
+            '在纸鸢丘找找断线的风筝。镜草泽有人等着它。',
+            '断鸢侯举剑时，先找四面风刃之间的空隙。',
+            '两声铃响，就能去北关敲天风古钟。'
+          ] : ['看见金光就弹反，再接重击回锋。','往东走能找到寒露东庭，先解决守灯者。',
+            '连中两记轻击，接重击试试。剑尖能挑开重甲。','两庭的遗灯都亮起，龙骸的力量就会衰退。']
+          next.bubbleEl.textContent = next.lineIdx === 0 ? advice[next.oldId] : next.lines[next.lineIdx-1]
+          next.lineIdx = (next.lineIdx+1) % (next.lines.length+1)
         }
-        n.bubbleEl.classList.toggle('on', !!showBubble)
-
-        // Project to screen
-        const camPos = camera.position
-        const distToCam = Math.hypot(camPos.x - n.x, camPos.z - n.z)
-        const v = new T.V(n.x, gy + 2.05 + (i % 2) * 0.32, n.z).project(camera)
-        const sx = (v.x * 0.5 + 0.5) * window.innerWidth
-        const sy = (-v.y * 0.5 + 0.5) * window.innerHeight
-        const onScreen = v.z > -1 && v.z < 1 && sx > 40 && sx < window.innerWidth - 40 && sy > 30 && sy < window.innerHeight - 60 && distToCam < 38
-        n.tag.style.display = onScreen ? 'block' : 'none'
-        if (onScreen) {
-          n.tag.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`
-          n.tag.style.opacity = String(Math.max(0.35, Math.min(1, 1.4 - distToCam / 32)))
-        }
+      }
+      if (speaker) {
+        speaker.lineTimer += stepDt
+        speaker.bubbleEl.classList.toggle('on',speaker.lineTimer>.32 && speaker.lineTimer<5.6)
       }
     },
     dispose() {

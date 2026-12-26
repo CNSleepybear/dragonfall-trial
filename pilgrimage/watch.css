@@ -1,0 +1,77 @@
+@font-face{font-family:Song;src:url('../art/song.woff')}
+.night{--serif:Song,"Songti SC","Noto Serif CJK SC",serif;--gold:#f5d79a;--line:#e2c89955;--back:linear-gradient(112deg,#10131bef,#151923bb)}
+.night #gl,.night #hud{touch-action:none}
+.night .overlay,.night .overlay.soft{background:radial-gradient(ellipse at 50% 45%,#080b1277,#090b13d9)}
+.night .load-box,.night .shrine{border-radius:0;background:linear-gradient(145deg,rgba(29,31,39,.99),rgba(11,16,27,.98));box-shadow:0 17px 65px #050810aa,inset 0 0 0 5px #0b111e,inset 0 0 0 6px #d4bb7830;border:1px solid var(--line);color:#faf3df}
+.night .shrine{padding:clamp(18px,4vmin,44px);width:min(465px,92vw);max-height:95svh;overflow:auto;text-align:center}
+.night .shrine h2{font:500 clamp(22px,3.9vh,33px) var(--serif);color:#ffedc3;letter-spacing:.14em;margin:.45em 0}
+.night .shrine p,.night .terms{line-height:1.78;font-size:14px;margin:10px 0;color:#efe6d6;text-align:left}
+.night .terms{color:#dbc495;border:solid var(--line);border-width:1px 0;padding:11px 1px;margin:16px 0;text-align:center;font-size:13px}
+.night .shrine h3{font:normal 23px var(--serif);color:var(--gold);margin:.6em}
+.night .shrine small{color:#baa982;display:block;margin-top:10px}
+.night .shrine .stack{margin-top:18px;gap:9px}
+.night .shrine button,.night #exitAsh{padding:11px 9px;letter-spacing:.07em;background:#171d28;border:1px solid var(--line);color:#eee4cf;border-radius:0;font:15px var(--serif);cursor:pointer}
+.night .shrine button.primary{color:#302412;background:linear-gradient(110deg,#d1ac70,#fff3ca 49%,#d6b37a)}
+.night .shrine button:is(:focus-visible,:hover),.night #exitAsh:hover{outline:1px solid #ede0bc;outline-offset:2px;filter:brightness(1.17)}
+.night #blood{color:#ffaf93;border-color:#f49d7355;background:linear-gradient(135deg,#48212099,#22121b)}
+.night #questNight{background:linear-gradient(90deg,#090e17b0,transparent);padding:8px 10px;line-height:1.7;letter-spacing:.1em;font:14px var(--serif);text-shadow:0 1px 3px #060913,0 0 5px #000;color:#ebe4d6;border-left:1px solid #d6b576}
+#questNight b{color:#ffe7af;font-weight:500}
+#questNight :is(small,strong,em){font-size:12px;margin-top:5px;display:block;letter-spacing:.05em;font-style:normal}
+#questNight strong{color:#ffe398}#questNight em{color:#96ffe5}
+.night #exitAsh{align-self:start;min-width:145px;background:#18191bd4;color:var(--gold);padding:8px}
+.night #party-bar,.night #btn-next-wave-now{display:none}
+.night .bar.boss-hp i{background:linear-gradient(90deg,#61202f,#ae4243,#e28173)}
+.night .boss-name{color:#ffedc4}
+.night .hero-status,.night .boss-box,.night #score-box{border:1px solid var(--line);background:var(--back)}
+.night .boss-box{border-width:0 0 1px}
+.night .bar.boss-hp{height:8px}
+.night .bar.boss-poise{height:3px}
+.night #hud-btns button{margin:0;font-size:11px;padding:5px 8px;border-radius:0;background:#0b121cba;border-color:var(--line)}
+.night #minimap{height:clamp(90px,15vh,135px);width:auto;border:1px solid var(--line)}
+.night .wave-info,.night .toast,.night .prompt,.night #warning,.night #sigils i{background:linear-gradient(90deg,transparent,#0e101ae8 9%,#0d1019eb 91%,transparent);padding:7px 26px;color:#fff2d4;white-space:nowrap;font-style:normal;border-width:0;border-radius:0;font-size:13px;text-shadow:0 1px 3px #000}
+.night .toast{top:auto;bottom:12.5%;max-width:95vw;white-space:normal}
+.night .prompt{bottom:13%}
+.night #sigils i{position:absolute;top:0;left:0;font-size:12px}
+.night #warning{position:absolute;left:50%;top:29%;transform:translateX(-50%);color:#ffdfad;background:linear-gradient(90deg,transparent,#471616e6 16%,#471616e6 84%,transparent)}
+.night #reticle{position:absolute;left:0;top:0;width:9px;height:9px;border:1.5px solid #fff6c6;box-shadow:0 0 4px 1px #251a10;background:#fff8cf7a}
+.night .bottom-help{bottom:2.2vh;font-size:12px;display:flex;align-items:center;gap:10px;border-width:0;background:linear-gradient(90deg,transparent,#0b101ccc 4%,#0b101ccc 96%,transparent);padding:7px 28px;color:#eee6d7}
+.night .bottom-help kbd{color:#ffe3ad;border:1px solid #dfc08855;background:#1115218a;border-radius:2px}
+.night.coarse .bottom-help{display:none}
+#pad,#touchBar,#pad i,#touchBar button{touch-action:none;pointer-events:auto;-webkit-user-select:none;user-select:none}
+#pad{position:absolute;bottom:7vh;left:6vw;width:100px;height:100px;border-radius:50%;border:1px solid #ffdfa180;background:#0b101b77;display:grid;place-items:center}
+#pad i{border-radius:50%;width:35%;height:35%;border:1px solid #f8df9877;background:#ebdcb77a}
+#touchBar{position:absolute;right:3vw;bottom:5vh;display:grid;grid-template-columns:repeat(4,auto);gap:5px}
+#touchBar button{border:1px solid #edcf9088;border-radius:50%;height:clamp(42px,5.9vw,63px);aspect-ratio:1;padding:0;font:13px var(--serif);color:#ffefc5;background:#141a26b2}
+#touchBar button:active{background:#a17541ad}
+@media(max-height:560px),(max-width:820px){
+.night #questNight{font-size:12px;padding:5px}
+.night #questNight small,.night #minimap,.night .skill-meta small{display:none}
+.night #score-box{padding:3px 6px;gap:4px}.night #score-box b{font-size:13px}
+.night #hud-btns{gap:3px}.night #hud-btns button{font-size:10px;padding:4px}
+.night .bottom-help{font-size:10px;gap:6px;padding:4px 8px}
+.night .bottom-help span:nth-child(-n+2){display:none}
+.night .wave-info,.night .toast,.night #warning,.night #sigils i,.night .prompt{font-size:11px;padding:5px 14px}
+.night .toast,.night #prompt{bottom:12%;max-width:53%;white-space:normal}
+.night .wave-banner h3{font-size:17px}.night .wave-banner p{font-size:11px}
+.night #duel-hint{bottom:23%;font-size:11px}
+.night .boss-box{padding:4px 9px}.night .boss-name{font-size:12px}
+.night .boss-box:not([hidden])+.wave-banner{top:86px}
+.night .shrine p,.night .terms{font-size:12px;margin:6px 0}.night .shrine button{font-size:13px;padding:8px}
+.night .shrine .stack{margin-top:7px;gap:6px}
+}
+@media(orientation:portrait){
+.night #top-left{width:55vw}.night #top-right{max-width:36vw}
+.night #top-center{top:22%;width:82vw}.night .boss-box{width:78vw}.night #warning{top:38%}
+.night #hud-btns{max-width:none}.night #questNight{max-width:90vw}
+.night #pad{width:82px;height:82px;left:5vw}.night #touchBar{gap:4px}
+.night #touchBar button{font-size:12px;width:41px;height:41px}
+.night #prompt,.night .toast{bottom:26%;max-width:90vw;width:max-content}
+.night #duel-hint{bottom:32%}.night .bottom-help{display:none}
+}
+.night #wave-banner h3:empty{display:none}
+.night #wave-banner p{display:inline-block;color:#fff4d7;padding:5px 19px;background:linear-gradient(90deg,transparent,#151622cb 12%,#151622cb 88%,transparent)}
+.night .shrine button:disabled{opacity:.45;cursor:default}
+.night #hero-status{border-width:0 0 0 1px}
+.night #questNight small:empty,.night #questNight strong:empty{display:none}
+.night #top-center .boss-box{background:linear-gradient(90deg,#1719256b,#0f101ce5 23%,#0f101ce5 77%,#1719256b)}
+@media(min-width:1000px){.night #hero-status{width:245px}}

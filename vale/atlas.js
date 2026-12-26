@@ -72,7 +72,8 @@ export function atlas(game,btn){
     <div class="logbook"><header><small>DRAGONFALL</small><h2>风鸣原</h2></header>
     <p class="loc">${local?area(p)[0]:'王城'}　·　Lv. ${game.level}</p>
     <h3>${local?objective(p,realm):'从望月津向西，跨过长桥'}</h3>
-    <p>东西双铃可任选先后。穿过浅泽，沿北坡登关。</p>
+    <p>东西双铃可任选先后。3D 模式下，路旁的微光指向罗盘目标，遇敌时隐去。双铃响后北上登关。</p>
+    ${realm.maple&&realm.reed&&!realm.spire?'<p class="small">四方断风锁定后，走进对角空隙，或等赤纹转金时弹反。3D 模式下，青色箭羽指向空隙。</p>':''}
     ${lamps[votive.id].lit?'<p class="small">归灯祠 · 纸鸢已经捎信回家。</p>':btn('vale-kite',realm.followKite?'收起归灯指引':realm.kite?'追踪归灯祠 · 寄放纸鸢':'追踪归灯祠 · 寻南坡纸鸢','opt')}
     <div class="bellList">${sites.map(s=>`<span class="${realm[s.id]?'found':''}">${realm[s.id]?'◆':'◇'}　${s.name}</span>`).join('')}</div>
     ${here&&ports.length?`<h4>循灯传送</h4><div class="ports">${ports.map(l=>btn('warp-'+l.id,l.name,'opt')).join('')}</div><p class="small">传送会补满药瓶，并使普通敌人重生。</p>`:'<p class="small">靠近已点亮的遗灯可传送至王城。</p>'}

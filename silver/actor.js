@@ -3,6 +3,7 @@
 import * as T from '../l-BkoRo2O1y41P.js'
 import { loadStaticGlb } from '../actors/glb-static.js'
 import { ClipPlayer } from '../actors/anim-player.js'
+import { BattlePlayer, BodyMotion } from '../actors/silver-body.js'
 import { GAIT_SPEC } from './roster.js'
 import { BladeTrail } from './vfx.js'
 
@@ -87,7 +88,9 @@ function buildWeaponMesh(kind, accentHex) {
     add(new T.ab(0.02, 10, 8), gold, 0, 0.76, 0)
     add(new T.a8(0.026, 0), accent, 0, -0.44, 0)
   }
-  return { group: g, spinner, glowMat: glow }
+  // Last blade vertex or luminous staff centre, measured from the grip.
+  const tipY = { rapier: 0.905, roseblade: 0.925, gearsaw: 0.73, staff: 0.77, scepter: 0.92 }[kind] || 0.90
+  return { group: g, spinner, glowMat: glow, tipY }
 }
 
 const _qWorld = new T.a1(), _qAxis = new T.a1(), _qDelta = new T.a1(), _vAxis = new T.V(), _mBasis = new T.f()
@@ -110,7 +113,9 @@ export class SilverActor {
     this.holder.add(res.group)
     this.outer.add(this.holder)
 
-    this.player = new ClipPlayer(res.bones, res.clips)
+    // Main game and trial opt in, codex and offline clip measurement stay raw.
+    const combat = opts.combatMotion ?? !!opts.ring
+    this.player = combat ? new BattlePlayer(res.bones, res.clips, profile) : new ClipPlayer(res.bones, res.clips)
     this.boneByName = res.boneByName
     this.outlineMeshes = res.outlineMeshes || []
     this.nprShared = opts.nprShared || res.nprShared
@@ -159,7 +164,7 @@ export class SilverActor {
       wg.position.copy(palmOffset).applyQuaternion(qHandLocal.clone().invert())
       wg.visible = this.showWeapon
       hand.add(wg)
-      this.weaponInfo = { group: wg, spinner: built.spinner, glowMat: built.glowMat }
+      this.weaponInfo = built
     }
 
     // Ground indicator ring (in metres, added to outer)
@@ -175,6 +180,7 @@ export class SilverActor {
     this.outer.add(this.activeRing)
 
     this.trail = null
+    this.motion = combat ? new BodyMotion(this) : null
     this.player.play(opts.startClip || 'idle', 0)
     this.overlay = null
     this.overlayWeight = 0
@@ -194,8 +200,8 @@ export class SilverActor {
     if (!this.weaponInfo.group || !scene) return
     if (this.trail) { this.trail.dispose() }
     // Narrow ribbon near the blade tip (~0.2 m wide) so trail traces travel arc, not the whole sword face
-    const tipY = (this.profile.weapon === 'staff' || this.profile.weapon === 'scepter') ? 0.88 : 0.90
-    const baseY = (this.profile.weapon === 'staff' || this.profile.weapon === 'scepter') ? 0.68 : 0.68
+    const tipY = this.weaponInfo.tipY
+    const baseY = tipY - 0.2
     this.trail = new BladeTrail(scene, this.weaponInfo.group, baseY, tipY)
     this.trail.setColor(colorHex || this.profile.accent || this.profile.color)
   }
@@ -248,7 +254,15 @@ export class SilverActor {
   // loco = { clip, speed } when idle/moving, ignored while locked by oneshot full-body clip
   setLocomotion(clip, speed = 1, fade = 0.18) {
     if (this.lockTimer > 0) return
-    if (this.player.current?.name !== clip) { this.player.play(clip, fade); this.trail?.breakChain?.() }
+    if (this.player.current?.name !== clip) {
+      // Stride's forward walk/run/sprint plant the same foot at phase zero.
+      const strides = ['st_walk', 'st_run', 'st_sprint']
+      const prev = this.player.current
+      const phase = strides.includes(prev?.name) && strides.includes(clip) ? this.player.time / prev.duration : 0
+      this.player.play(clip, fade)
+      if (phase) this.player.time = phase * this.player.current.duration
+      this.trail?.breakChain?.()
+    }
     this.player.speed = speed
     this.player.paused = false
   }
@@ -346,14 +360,15 @@ export class SilverActor {
     this._rotBoneLocal('Head', -1, 0, 0, headPitch * w)
   }
 
-  update(dt) {
+  update(dt, deferTrail = false) {
     if (this.lockTimer > 0) {
       this.lockTimer -= dt
       if (this.lockTimer <= 0) { this.lockTimer = 0; this.lockClip = null; this.onLockEnd && this.onLockEnd() }
     }
     this.player.update(dt)
     this._applyOverlay(dt)
-    if (this.trail) this.trail.update(dt)
+    this.motion?.update(Math.min(0.1, Math.max(0, dt || 0)))
+    if (!deferTrail && this.trail) this.trail.update(dt)
     if (this.weaponInfo.spinner) {
       this.weaponSpin += dt * (this.overlay ? 18 : 3)
       this.weaponInfo.spinner.rotation.y = this.weaponSpin

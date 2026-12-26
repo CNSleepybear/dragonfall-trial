@@ -24,6 +24,9 @@ export const noise=/* glsl */`
 export function ford(scene,clock,shared){
   const pulse={value:-1}
   const wakes=Array.from({length:8},()=>new Vector4(0,0,-100,0))
+  // Travel direction and speed are stored with each disturbance.
+  // An older wake must not pivot when its owner turns to parry.
+  const tracks=Array.from({length:8},()=>new Vector4(0,1,0,0))
   const geo=new Geometry()
   geo.setAttribute('position',new Float([-179,5.995,-134,-179,5.995,-90,-121,5.995,-90,-121,5.995,-134],3))
   geo.setIndex([0,1,2,0,2,3])
@@ -35,13 +38,13 @@ export function ford(scene,clock,shared){
   scene.add(water)
   mat.onBeforeCompile=s=>{
     const {waterScene,waterProjection,reflectionY,hasMirror}=shared
-    Object.assign(s.uniforms,{waterScene,waterProjection,reflectionY,hasMirror,valeTime:clock,releaseAge:pulse,wakes:{value:wakes}})
+    Object.assign(s.uniforms,{waterScene,waterProjection,reflectionY,hasMirror,valeTime:clock,releaseAge:pulse,wakes:{value:wakes},tracks:{value:tracks}})
     s.vertexShader='varying vec2 pond;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npond=position.xz;')
     s.fragmentShader=noise+`
       uniform float valeTime,hasMirror,reflectionY,releaseAge;
       uniform mat4 waterProjection;
       uniform sampler2D waterScene;
-      uniform vec4 wakes[8];
+      uniform vec4 wakes[8],tracks[8];
       varying vec2 pond;
     `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float r=bank(pond);
@@ -54,10 +57,15 @@ export function ford(scene,clock,shared){
       vec2 slope=vec2(swell+fine*.38-.69,chop+fine*.44-.72);
       float breaking=0.;
       for(int i=0;i<8;i++){
-        vec2 d=pond-wakes[i].xy;
         float age=t-wakes[i].z;
+        if(age<0.||age>1.07)continue;
+        vec4 track=tracks[i];
+        vec2 d=pond-wakes[i].xy+track.xy*(.48*age*track.z);
+        float along=dot(d,track.xy);
+        d-=track.xy*along*(.31*track.z);
         float radius=length(d),crest=radius-1.34*age;
         float amp=wakes[i].w*max(0.,1.-age*.94)*exp(-16.*crest*crest);
+        amp*=1.+track.z*(.22+.24*cos(radius*8.+along));
         slope+=d/max(.041,radius)*sin(crest*25.)*amp;
         breaking+=amp*exp(-230.*crest*crest);
       }
@@ -88,6 +96,17 @@ export function ford(scene,clock,shared){
       float fresnel=.21+.71*pow(grazing,3.);
       outgoingLight=mix(outgoingLight*.76,image*vec3(.91,.98,1.),fresnel);
       outgoingLight+=vec3(1.34,.72,.21)*echo;
+      // Narrow sunlit shoals and interrupted streaks of the golden
+      // moon dial stay reflected even with planar reflections disabled.
+      vec2 altar=pond-vec2(${votive.x.toFixed(2)},${votive.z.toFixed(2)});
+      vec2 local=vec2(dot(altar,vec2(.929,-.371)),dot(altar,vec2(.371,.929)));
+      float stripe=local.x+(swell-.5)*2.48+(chop-.5)*1.24;
+      float path=exp(-.22*stripe*stripe)*smoothstep(-3.,3.,local.y)*(1.-smoothstep(8.,18.,local.y));
+      float flicker=smoothstep(.54,.91,chop*.36+fine*.64);
+      outgoingLight+=vec3(.78,.36,.061)*path*(.064+flicker*1.41)*(.77+.23*cos(t*.74));
+      float shoal=smoothstep(.39,.82,r)*(1.-smoothstep(.98,1.11,r));
+      float web=abs(swell-.54+(.5-chop)*.52)+.032;
+      outgoingLight+=vec3(.11,.33,.31)*shoal*exp(-web*14.)*(.89-.59*grazing);
       float foam=smoothstep(.91,1.03,r+.068*(swell-.5))*smoothstep(.53,.84,chop*.54+fine*.46);
       outgoingLight+=vec3(.68,.94,.87)*(.57*foam+.57*breaking+.45*smoothstep(.84,.96,chop*.66+.34*fine));
       #include <opaque_fragment>`)
@@ -100,9 +119,16 @@ export function ford(scene,clock,shared){
       if(p.id>1||p.hp<=0||Math.abs(p.x+150)>27||Math.abs(p.z+112)>19)continue
       const i=p.id,last=wakes[i*4+cursor[i]]
       const d=Math.hypot(p.x-last.x,p.z-last.y),elapsed=clock.value-last.z
-      if(d<.39||elapsed<.15&&elapsed>=0)continue
+      if(elapsed<0){
+        for(let j=0;j<4;j++)wakes[i*4+j].set(0,0,-100,0)
+      }else if(d<.39||elapsed<.15)continue
       cursor[i]=(cursor[i]+1)%4
-      wakes[i*4+cursor[i]].set(p.x,p.z,clock.value,d>2?.16:.53)
+      const slot=i*4+cursor[i],walking=elapsed>0&&elapsed<.8&&d<=2
+      const speed=walking?Math.min(1,d/(elapsed*6)):0
+      const dx=walking?(p.x-last.x)/d:0,dz=walking?(p.z-last.y)/d:1
+      tracks[slot].set(dx,dz,speed,0)
+      const side=walking?(cursor[i]%2?.107:-.107):0
+      wakes[slot].set(p.x+side*dz,p.z-side*dx,clock.value,walking?.42+.21*speed:.16)
     }
   }}
 }

@@ -215,3 +215,48 @@ kbd {
   .pick-art { height: 150px; }
   .bottom-help { font-size: 10px; gap: 4px 8px; }
 }
+
+/* Keep the center lane visible, including during boss windups. */
+#duel-hint {
+  --tone: #ff8b8e;
+  position: absolute; left: 50%; bottom: clamp(113px, 19vh, 160px); transform: translateX(-50%);
+  min-width: 205px; text-align: center; white-space: nowrap; padding: 6px 16px;
+  background: linear-gradient(90deg, transparent, #080e20ed 15%, #080e20ed 85%, transparent);
+  color: var(--tone); letter-spacing: .1em; font: 600 13px var(--serif); text-shadow: 0 1px 3px #000;
+}
+#duel-hint.gold { --tone: #ffdf8c; }
+#duel-hint i { display: block; height: 2px; background: currentColor; box-shadow: 0 0 8px var(--tone); margin-top: 5px; }
+#top-left { width: min(260px, 26vw); }
+#top-left .panel-gold, #top-right .panel-gold, #top-center .panel-gold, .party-slot {
+  border-radius: 2px; background: linear-gradient(115deg, #0b1023ed, #121a30a8);
+  box-shadow: 0 3px 8px #02051526; backdrop-filter: none;
+}
+.party-slot { width: 84%; padding: 4px 6px; border: 0; border-left: 2px solid var(--pc); }
+.party-slot.active { border-left-color: #f9da93; background: linear-gradient(110deg, #383344f2, #14203bc0); }
+.party-slot img { width: 30px; height: 30px; border-radius: 50%; }
+.bar, .skill-badge { border-radius: 2px; }
+#top-center { width: min(550px, 45vw); }
+.wave-banner { position: absolute; top: 44px; width: 100%; }
+.boss-box:not([hidden]) + .wave-banner { top: 114px; }
+.wave-banner h3 { font-size: clamp(17px, 2.2vw, 26px); }
+.wave-banner p { text-shadow: 0 1px 4px #06091a, 0 1px 8px #06091a; }
+.wave-info { gap: 9px; }
+.toast { top: 18%; font-size: 13px; padding: 6px 14px; }
+.bottom-help { width: max-content; max-width: 93vw; border-radius: 2px; }
+#prompt { bottom: 72px; white-space: nowrap; font-size: 13px; }
+@media (max-width: 1110px), (max-height: 685px) {
+  #top-left { left: 10px; top: 10px; width: min(224px, 25vw); gap: 6px; }
+  .hero-status { padding: 8px; }
+  .hs-row b, .skill-meta b { font-size: 11px; }
+  .skill-row { margin-top: 4px; }
+  .skill-badge { width: 28px; height: 28px; }
+  .party-slot { width: 82%; padding: 2px 5px; }
+  .party-slot img { width: 22px; height: 22px; }
+  .party-bar { gap: 3px; }
+  #minimap { width: 118px; height: 118px; }
+  #top-right { top: 10px; right: 10px; }
+  .hud-btns { max-width: min(183px, 22vw); }
+  .wave-info { white-space: nowrap; font-size: 11px; }
+  .bottom-help { gap: 5px 8px; }
+  .bottom-help span:nth-child(n+11) { display: none; }
+}

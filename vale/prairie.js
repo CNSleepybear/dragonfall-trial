@@ -1,4 +1,4 @@
-import {B as Geometry,o as Float,M as Standard,D as Both,h as Instances,O as Transform,C as Color,a7 as Texture} from '../l-BkoRo2O1y41P.js'
+import {B as Geometry,o as Float,M as Standard,D as Both,h as Instances,O as Transform,C as Color,a7 as Texture,v as Vector4} from '../l-BkoRo2O1y41P.js'
 import {rng,lake,edge,elevation,trailDistance,smooth} from './land.js'
 
 const {cos,sin,abs,hypot}=Math
@@ -37,7 +37,7 @@ function seedHeads(reed){
   }
   return new Texture(canvas)
 }
-function clump(reed,clock){
+function clump(reed,clock,travellers){
   const g=new Geometry(),pos=[],uv=[],idx=[]
   for(let d=0;d<3;d++)for(let j=0;j<=2;j++)for(const side of [-1,1]){
     const a=d*2.094,h=j*.5,i=pos.length/3
@@ -53,18 +53,35 @@ function clump(reed,clock){
   const m=new Standard({map:seedHeads(reed),side:Both,roughness:1,alphaTest:.41})
   m.onBeforeCompile=s=>{
     s.uniforms.valeTime=clock
-    s.vertexShader='uniform float valeTime;varying float shoot;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    s.uniforms.travellers=travellers
+    s.vertexShader='uniform float valeTime;uniform vec4 travellers[2];varying float shoot;varying float swell;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vec3 base=instanceMatrix[3].xyz;
       float dist=distance(cameraPosition,base);
       float fade=(1.-smoothstep(26.,40.,dist))*smoothstep(1.2,3.9,dist);
       float gust=sin(base.x*.49+base.z*.71-valeTime*2.95);
+      float surge=.5+.5*sin(base.x*.216+base.z*.165-valeTime*1.54);
       shoot=uv.y;
-      transformed.x+=uv.y*uv.y*(.171*gust+.065*cos(6.*valeTime+base.z*2.));
-      transformed.y*=fade;`)
-    s.fragmentShader='varying float shoot;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',
+      swell=surge;
+      // Displace the tips along world-space wind. The clumps themselves
+      // have random rotations, so local X would turn a gust into flicker.
+      vec2 bend=vec2(.78,.53)*(.035+(.061+.146*surge)*gust+.047*cos(6.*valeTime+base.z*2.));
+      float press=0.;
+      for(int slot=0;slot<2;slot++){
+        vec4 mover=travellers[slot];
+        vec2 q=base.xz-mover.xy;
+        float r2=dot(q,q);
+        float push=mover.z*(1.-smoothstep(.032,.49+mover.w,r2));
+        press=max(press,push);
+        bend+=q*inversesqrt(.021+r2)*push*.42;
+      }
+      vec3 axes=vec3(bend.x,0.,bend.y);
+      vec2 localBend=vec2(dot(axes,instanceMatrix[0].xyz),dot(axes,instanceMatrix[2].xyz));
+      transformed.xz+=shoot*shoot*localBend/max(.1,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
+      transformed.y*=fade*(1.-.46*press*shoot);`)
+    s.fragmentShader='varying float shoot;varying float swell;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\nnormal=normalize(normal*.14+viewMatrix[1].xyz);')
       .replace('#include <opaque_fragment>',`
-        outgoingLight+=vec3(.38,.26,.095)*smoothstep(.48,.96,shoot)*diffuseColor.rgb;
+        outgoingLight+=vec3(.45,.34,.152)*smoothstep(.42,.96,shoot)*diffuseColor.rgb*(.72+1.02*swell*swell);
         #include <opaque_fragment>`)
   }
   return {g,m}
@@ -97,7 +114,8 @@ export function prairie(scene,rich,clock,clear){
     color.multiplyScalar(.61+rand()*.51)
     tiles.get(key).plants.push({matrix:object.matrix.clone(),color:color.clone()})
   }
-  const dry=clump(false,clock),wet=clump(true,clock)
+  const travellers={value:[new Vector4(),new Vector4()]}
+  const dry=clump(false,clock,travellers),wet=clump(true,clock,travellers)
   for(const tile of tiles.values()){
     const {plants,reed}=tile,{g,m}=reed?wet:dry
     const mesh=new Instances(g,m,plants.length)
@@ -108,7 +126,12 @@ export function prairie(scene,rich,clock,clear){
     tile.mesh=mesh
     delete tile.plants
   }
-  return (p,{position})=>{
+  return (p,{position},players=[])=>{
+    for(let i=0;i<2;i++){
+      const a=players[i]
+      const moving=a?Math.min(1,Math.max(0,(a.speed||0)/6)):0
+      travellers.value[i].set(a?.x??0,a?.z??0,a?.hp>0?.64+.36*moving:0,moving*.39)
+    }
     for(const {x,z,mesh} of tiles.values())mesh.visible=(x-position.x)**2+(z-position.z)**2<(rich?47:36)**2
   }
 }

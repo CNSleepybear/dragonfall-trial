@@ -2,6 +2,7 @@ import {classify} from './impact39.js'
 // Short deterministic contact layers. The existing effects bus controls gain and mute.
 const cache=new WeakMap()
 const shapes={
+ cut:[.158,153,92,2210,.26,.15,.18],
  light:[.224,103,79,1573,.38,.14,.24],
  heavy:[.426,81,47,935,.53,.23,.52],
  return:[.62,72,41,1321,.65,.27,.63],

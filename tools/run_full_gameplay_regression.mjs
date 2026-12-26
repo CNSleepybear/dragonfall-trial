@@ -10,12 +10,27 @@ fs.rmSync(LOG_DIR, { recursive: true, force: true })
 fs.mkdirSync(LOG_DIR, { recursive: true })
 
 function porcelainPaths() {
-  const out = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()
+  const out = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
   return new Set(out ? out.split('\n').map(l => l.slice(3).trim()) : [])
 }
 const dirtyBefore = porcelainPaths()
 
 const offline = [
+  ['tests/chronicle.mjs', []],
+  ['tests/forge.mjs', []],
+  ['tests/frontier.mjs', []],
+  ['tests/wildland.mjs', []],
+  ['tests/predators.mjs', []],
+  ['tests/wild-route.mjs', ['--extended']],
+  ['tests/realms.mjs', []],
+  ['tests/lords.mjs', []],
+  ['tests/watch-rules.mjs', []],
+  ['tests/watch-route.mjs', ['--extended']],
+  ['tests/combat-flow.mjs', []],
+  ['tests/courtyard.mjs', []],
+  ['tests/silver-body.mjs', []],
+  ['tests/silver-duel.mjs', []],
+  ['tests/vale-effects.mjs', []],
   ['tests/rig.mjs', []],
   ['tests/face.mjs', []],
   ['tests/vitality.mjs', []],
@@ -32,6 +47,12 @@ const offline = [
 ]
 
 const browserSelfServer = [
+  ['tests/camp-browser.mjs', []],
+  ['tests/forge-browser.mjs', []],
+  ['tests/wild-browser.mjs', []],
+  ['tests/watch-browser.mjs', []],
+  ['tests/paint-browser.mjs', []],
+  ['tests/fold-browser.mjs', []],
   ['tests/silver-browser.mjs', []],
   ['tests/coverflow-browser.mjs', []],
   ['tests/main-silver-browser.mjs', []],

@@ -16,6 +16,8 @@ import {lighting} from './atmosphere.js'
 import {weather,path} from './stone.js'
 import {grove,sightline,drift} from './grove.js'
 import {kites} from './kites.js'
+import {guides} from './guidance.js'
+import {chimes} from './chimes.js'
 
 const {sin,cos,hypot,PI,abs,max,min}=Math
 const gold=0xffcc72,stone=0xbab3a1
@@ -200,7 +202,7 @@ export function range(scene,rich,uniforms,dusk){
   const cullBridge=left.finish()
   const atmosphere=lighting(scene,rich),wind=windBlades(main,dusk.wind)
   const baseFog=scene.fog.density,cityHaze=scene.fog.color.clone(),valeHaze=new Color(rich?0x607d94:0x7792a8)
-  let cull,rotate,flight,field,ritual
+  let cull,rotate,flight,field,ritual,guide,ring
   function build(){
     const {place,boxAt}=land
     field=meadow(main,rich,rand,clock,trees,uniforms,dusk)
@@ -213,6 +215,8 @@ export function range(scene,rich,uniforms,dusk){
     drift(main,clock,rich)
     rotate=landmarks(main,place,boxAt,clock)
     flight=kites(main)
+    guide=guides(main,clock,rich)
+    ring=chimes(main,clock,rich)
     for(const {x,z,red,scale:s} of trees){
       const y=elevation(x,z)-.32,h=s*(.95+.27*rand()),angle=rand()*TAU
       const hue=red?(s<.83?0xa94221:0x8d1c1d):s>.89?0x897545:s<.68?0x42635f:0x966135
@@ -255,7 +259,7 @@ export function range(scene,rich,uniforms,dusk){
     main.visible=visible&&p.x<-28
     if(bridge.visible)cullBridge(p,camera)
     const fade=visible?smooth(-26,-86,p.x):0
-    atmosphere(fade)
+    atmosphere(fade,p)
     scene.fog.density=baseFog*(1-(rich?.68:-.46)*fade)
     scene.fog.color.copy(cityHaze).lerp(valeHaze,fade)
     if(!main.visible)return
@@ -272,6 +276,8 @@ export function range(scene,rich,uniforms,dusk){
     rotate(game.realm)
     ritual(game,p)
     flight(game,time)
+    guide(game,p)
+    ring(game.realm,p)
     field?.update(p,camera,game)
     cull(p,camera)
   }
